@@ -18,7 +18,7 @@ Application is a demo of a product catalog having simplified logic.
 - Maven BuildTime Profiler Extension
 - Lombok
 - Spring Boot 4
-- Spring Web MVC
+- Spring Web MVC (with Virtual Threads)
 - Spring Cloud Circuit Breaker (Resilience4j)
 - Spring Cache (Caffeine)
 - Spring Data JPA
