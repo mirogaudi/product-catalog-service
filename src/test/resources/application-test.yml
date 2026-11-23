@@ -35,7 +35,6 @@ decorator:
         enable-logging: true
         log-level: warn
         threshold: 300
-      count-query: true
 
 springdoc:
   swagger-ui:
