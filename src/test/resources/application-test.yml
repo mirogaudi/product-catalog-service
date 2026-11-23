@@ -6,10 +6,9 @@ logging:
     root: info
     org.springframework: warn
     org.hibernate: warn
-    net.ttddyy.dsproxy.listener: info
     io.github.resilience4j:
-      circuitbreaker: info
-      retry: info
+      circuitbreaker: warn
+      retry: warn
     mirogaudi.productcatalog: info
 
 spring:
@@ -24,17 +23,6 @@ spring:
 
   h2.console:
     enabled: false
-
-decorator:
-  datasource:
-    datasource-proxy:
-      query:
-        enable-logging: true
-        log-level: info
-      slow-query:
-        enable-logging: true
-        log-level: warn
-        threshold: 300
 
 springdoc:
   swagger-ui:
