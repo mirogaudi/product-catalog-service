@@ -2,12 +2,16 @@ logging:
   level:
     root: info
     org.springframework: warn
-    org.hibernate: warn
+    org.hibernate: info
+    org.hibernate.stat: debug
+    net.ttddyy.dsproxy.listener: debug
+    io.github.resilience4j:
+      circuitbreaker: debug
+      retry: debug
     mirogaudi.productcatalog: debug
 
 spring:
   jpa:
-    show_sql: true
     hibernate.ddl-auto: validate
     properties:
       # generates initial db schema creation script
@@ -15,6 +19,17 @@ spring:
       "[jakarta.persistence.schema-generation.scripts.action]": create
       "[jakarta.persistence.schema-generation.scripts.create-target]": target/classes/db/generated_create_schema.sql
 
-      "[hibernate.format_sql]": true
+      # needed for hibernate metrics
       "[hibernate.generate_statistics]": true
-      "[hibernate.use_sql_comments]": true
+
+decorator:
+  datasource:
+    datasource-proxy:
+      query:
+        enable-logging: true
+        log-level: debug
+      slow-query:
+        enable-logging: true
+        log-level: warn
+        threshold: 300
+      format-sql: true

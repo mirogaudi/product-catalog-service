@@ -20,13 +20,17 @@ management:
     application.location: optional:classpath:META-INF/sbom/application.cdx.json
 
 logging:
-  file:
-    name: logs/application.log
   level:
     root: info
     org.springframework: warn
     org.hibernate: warn
+    net.ttddyy.dsproxy.listener: info
+    io.github.resilience4j:
+      circuitbreaker: info
+      retry: info
     mirogaudi.productcatalog: info
+  file:
+    name: logs/application.log
 
 spring:
   application.name: product-catalog-service
@@ -66,6 +70,17 @@ spring:
   h2.console:
     enabled: true
     path: /h2-console
+
+decorator:
+  datasource:
+    datasource-proxy:
+      query:
+        enable-logging: true
+        log-level: info
+      slow-query:
+        enable-logging: true
+        log-level: warn
+        threshold: 300
 
 resilience4j.circuitbreaker:
   circuitbreakerAspectOrder: 1
