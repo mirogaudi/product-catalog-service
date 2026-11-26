@@ -20,6 +20,7 @@ import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ProductServiceImpl implements ProductService {
 
     private final Supplier<Currency> baseCurrency;
@@ -28,13 +29,11 @@ public class ProductServiceImpl implements ProductService {
     private final CurrencyExchangeService currencyExchangeService;
 
     @Override
-    @Transactional(readOnly = true)
     public List<Product> findAll() {
         return productRepository.findAllWithCategories();
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Product find(@NonNull Long id) {
         return findByIdWithCategories(id);
     }

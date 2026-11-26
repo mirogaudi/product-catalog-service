@@ -15,6 +15,7 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
@@ -27,13 +28,11 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<Category> findAllById(@NonNull Set<Long> ids) {
         return categoryRepository.findAllById(ids);
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Category find(@NonNull Long id) {
         return findById(id);
     }
