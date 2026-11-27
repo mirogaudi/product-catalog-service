@@ -35,14 +35,14 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public List<Category> findAllById(@NonNull Set<Long> ids) {
-        return categoryRepository.findAllById(ids);
-    }
-
-    @Override
     public Optional<CategoryResponse> find(@NonNull Long id) {
         return categoryRepository.findById(id)
             .map(categoryMapper::mapToCategoryResponse);
+    }
+
+    @Override
+    public List<Category> findAllById(@NonNull Set<Long> ids) {
+        return categoryRepository.findAllById(ids);
     }
 
     @Override

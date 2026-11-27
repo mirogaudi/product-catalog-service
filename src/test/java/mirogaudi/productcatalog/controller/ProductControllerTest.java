@@ -3,6 +3,8 @@ package mirogaudi.productcatalog.controller;
 import mirogaudi.productcatalog.connector.ConnectorRuntimeException;
 import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.CategoryResponse;
+import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.service.ProductService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +20,9 @@ import java.util.List;
 import java.util.Set;
 
 import static java.math.BigDecimal.TEN;
+import static java.math.BigDecimal.TWO;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
+import static mirogaudi.productcatalog.testhelper.Currencies.USD;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -33,6 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,19 +59,40 @@ class ProductControllerTest {
 
     @Test
     void getProducts() throws Exception {
-        Category category = category(2L);
-        Product product = product(1L, "product", category);
+        Category category = category(1L);
+        Product product1 = product(2L, "product1", category);
+        Product product2 = product(3L, "product2", category);
+        ProductResponse productResponse1 = productResponse(product1);
+        ProductResponse productResponse2 = productResponse(product2);
 
-        given(productService.findAll()).willReturn(List.of(product));
+        given(productService.findAll()).willReturn(List.of(productResponse1, productResponse2));
 
         mockMvc.perform(get(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$", hasSize(1)))
-            .andExpect(jsonPath("$[0].id", is(product.getId().intValue())))
-            .andExpect(jsonPath("$[0].name", is(product.getName())))
-            .andExpect(jsonPath("$[0].categoryIds", hasSize(1)))
-            .andExpect(jsonPath("$[0].categoryIds", hasItems(category.getId().intValue())));
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(content().json("""
+                [
+                    {
+                        "id":2,
+                        "name":"product1",
+                        "price":1,
+                        "currency":"EUR",
+                        "originalPrice":2,
+                        "originalCurrency":"USD",
+                        "categories":[{"id":1,"name":null,"parentId":null}]
+                    },
+                    {
+                        "id":3,
+                        "name":"product2",
+                        "price":1,
+                        "currency":"EUR",
+                        "originalPrice":2,
+                        "originalCurrency":"USD",
+                        "categories":[{"id":1,"name":null,"parentId":null}]
+                    }
+                ]
+                """));
 
         verify(productService).findAll();
     }
@@ -361,10 +387,30 @@ class ProductControllerTest {
         return Product.builder()
             .id(id)
             .name(name)
-            .originalPrice(TEN)
-            .originalCurrency(EUR.getCurrencyCode())
+            .price(BigDecimal.ONE)
+            .currency(EUR.getCurrencyCode())
+            .originalPrice(TWO)
+            .originalCurrency(USD.getCurrencyCode())
             .categories(List.of(categories))
             .build();
+    }
+
+    private static ProductResponse productResponse(Product product) {
+        return new ProductResponse(
+            product.getId(),
+            product.getName(),
+            product.getPrice(),
+            product.getCurrency(),
+            product.getOriginalPrice(),
+            product.getOriginalCurrency(),
+            product.getCategories().stream()
+                .map(category -> new CategoryResponse(
+                    category.getId(),
+                    category.getName(),
+                    category.getParentId()
+                ))
+                .toList()
+        );
     }
 
 }

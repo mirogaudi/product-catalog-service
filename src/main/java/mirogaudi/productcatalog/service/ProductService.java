@@ -1,10 +1,12 @@
 package mirogaudi.productcatalog.service;
 
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.ProductResponse;
 
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -15,17 +17,17 @@ public interface ProductService {
     /**
      * Finds all products.
      *
-     * @return a list of products
+     * @return a list of product response DTOs
      */
-    List<Product> findAll();
+    List<ProductResponse> findAll();
 
     /**
      * Finds a product.
      *
      * @param id product id
-     * @return a product
+     * @return a product response DTO
      */
-    Product find(Long id);
+    Optional<ProductResponse> find(Long id);
 
     /**
      * Creates a product.

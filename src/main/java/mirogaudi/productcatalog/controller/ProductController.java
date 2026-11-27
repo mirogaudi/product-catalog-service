@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.service.ProductService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -40,21 +41,17 @@ public class ProductController {
     private final ProductService productService;
 
     @GetMapping
-    public List<Product> getProducts() {
+    public List<ProductResponse> getProducts() {
         return productService.findAll();
     }
 
     @GetMapping(value = "/{id}")
-    public ResponseEntity<Product> getProduct(
+    public ResponseEntity<ProductResponse> getProduct(
         @Parameter(description = "Product ID")
         @PathVariable Long id
     ) {
-        Product product = productService.find(id);
-        if (product == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(product);
+        return productService.find(id).map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping

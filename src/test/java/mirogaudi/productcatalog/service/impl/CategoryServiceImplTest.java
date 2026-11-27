@@ -68,6 +68,41 @@ class CategoryServiceImplTest {
     }
 
     @Test
+    void find_ok() {
+        Long id = 1L;
+        Category category = category(id);
+        CategoryResponse categoryResponse = categoryResponse(category);
+
+        when(categoryRepository.findById(id)).thenReturn(Optional.of(category));
+        when(categoryMapper.mapToCategoryResponse(category)).thenReturn(categoryResponse);
+
+        Optional<CategoryResponse> categoryResponseOptional = sut.find(id);
+        assertTrue(categoryResponseOptional.isPresent());
+        assertEquals(categoryResponse, categoryResponseOptional.get());
+
+        verify(categoryRepository).findById(id);
+        verify(categoryMapper).mapToCategoryResponse(category);
+    }
+
+    @Test
+    void find_not_found() {
+        Long id = 1L;
+        when(categoryRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertTrue(sut.find(id).isEmpty());
+
+        verify(categoryRepository).findById(id);
+        verify(categoryMapper, never()).mapToCategoryResponse(any(Category.class));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    void find_null_id(Long id) {
+        assertThrows(IllegalArgumentException.class,
+            () -> sut.find(id));
+    }
+
+    @Test
     void findAllById_all_found() {
         Set<Long> ids = Set.of(1L, 2L);
 
@@ -107,41 +142,6 @@ class CategoryServiceImplTest {
         assertTrue(categories.isEmpty());
 
         verify(categoryRepository).findAllById(ids);
-    }
-
-    @Test
-    void find_ok() {
-        Long id = 1L;
-        Category category = category(id);
-        CategoryResponse categoryResponse = categoryResponse(category);
-
-        when(categoryRepository.findById(id)).thenReturn(Optional.of(category));
-        when(categoryMapper.mapToCategoryResponse(category)).thenReturn(categoryResponse);
-
-        Optional<CategoryResponse> categoryResponseOptional = sut.find(id);
-        assertTrue(categoryResponseOptional.isPresent());
-        assertEquals(categoryResponse, categoryResponseOptional.get());
-
-        verify(categoryRepository).findById(id);
-        verify(categoryMapper).mapToCategoryResponse(category);
-    }
-
-    @Test
-    void find_not_found() {
-        Long id = 1L;
-        when(categoryRepository.findById(id)).thenReturn(Optional.empty());
-
-        assertTrue(sut.find(id).isEmpty());
-
-        verify(categoryRepository).findById(id);
-        verify(categoryMapper, never()).mapToCategoryResponse(any(Category.class));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void find_null_id(Long id) {
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.find(id));
     }
 
     @Test
