@@ -1,6 +1,8 @@
 package mirogaudi.productcatalog.service.impl;
 
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryResponse;
+import mirogaudi.productcatalog.mapper.CategoryMapper;
 import mirogaudi.productcatalog.repository.CategoryRepository;
 import mirogaudi.productcatalog.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,22 +34,37 @@ class CategoryServiceImplTest {
 
     @Mock
     private CategoryRepository categoryRepository;
-
     @Mock
     private ProductRepository productRepository;
+
+    @Mock
+    private CategoryMapper categoryMapper;
 
     @InjectMocks
     private CategoryServiceImpl sut;
 
     @Test
     void findAll() {
-        List<Category> expectedCategories = List.of(category(1L), category(2L));
-        when(categoryRepository.findAll()).thenReturn(expectedCategories);
+        Category parentCategory = Category.builder().id(1L).name("Computers").build();
+        Category category1 = Category.builder().id(2L).name("Portable computers").parent(parentCategory).build();
+        Category category2 = Category.builder().id(3L).name("Apple").build();
 
-        List<Category> categories = sut.findAll();
-        assertEquals(expectedCategories, categories);
+        CategoryResponse categoryResponse1 = categoryResponse(category1);
+        CategoryResponse categoryResponse2 = categoryResponse(category2);
+
+        when(categoryRepository.findAll()).thenReturn(List.of(category1, category2));
+        when(categoryMapper.mapToCategoryResponse(category1)).thenReturn(categoryResponse1);
+        when(categoryMapper.mapToCategoryResponse(category2)).thenReturn(categoryResponse2);
+
+        List<CategoryResponse> responses = sut.findAll();
+
+        assertNotNull(responses);
+        assertEquals(2, responses.size());
+        assertEquals(List.of(categoryResponse1, categoryResponse2), responses);
 
         verify(categoryRepository).findAll();
+        verify(categoryMapper).mapToCategoryResponse(category1);
+        verify(categoryMapper).mapToCategoryResponse(category2);
     }
 
     @Test
@@ -92,16 +110,31 @@ class CategoryServiceImplTest {
     }
 
     @Test
-    void find() {
+    void find_ok() {
         Long id = 1L;
-        Category expectedCategory = category(id);
+        Category category = category(id);
+        CategoryResponse categoryResponse = categoryResponse(category);
 
-        when(categoryRepository.findById(id)).thenReturn(Optional.of(expectedCategory));
+        when(categoryRepository.findById(id)).thenReturn(Optional.of(category));
+        when(categoryMapper.mapToCategoryResponse(category)).thenReturn(categoryResponse);
 
-        Category category = sut.find(id);
-        assertEquals(expectedCategory, category);
+        Optional<CategoryResponse> categoryResponseOptional = sut.find(id);
+        assertTrue(categoryResponseOptional.isPresent());
+        assertEquals(categoryResponse, categoryResponseOptional.get());
 
         verify(categoryRepository).findById(id);
+        verify(categoryMapper).mapToCategoryResponse(category);
+    }
+
+    @Test
+    void find_not_found() {
+        Long id = 1L;
+        when(categoryRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertTrue(sut.find(id).isEmpty());
+
+        verify(categoryRepository).findById(id);
+        verify(categoryMapper, never()).mapToCategoryResponse(any(Category.class));
     }
 
     @ParameterizedTest
@@ -285,6 +318,14 @@ class CategoryServiceImplTest {
         return Category.builder()
             .id(id)
             .build();
+    }
+
+    private static CategoryResponse categoryResponse(Category category) {
+        return new CategoryResponse(
+            category.getId(),
+            category.getName(),
+            category.getParentId()
+        );
     }
 
 }
