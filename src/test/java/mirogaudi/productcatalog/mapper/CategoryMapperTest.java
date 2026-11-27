@@ -23,7 +23,7 @@ class CategoryMapperTest {
 
     @Test
     void mapToCategoryResponse_withoutParent() {
-        Category category = category(1L, "Computers", null);
+        Category category = Category.builder().id(1L).name("Computers").build();
 
         CategoryResponse response = sut.mapToCategoryResponse(category);
 
@@ -34,8 +34,8 @@ class CategoryMapperTest {
 
     @Test
     void mapToCategoryResponse_withParent() {
-        Category parent = category(1L, "Computers", null);
-        Category category = category(2L, "Portable computers", parent);
+        Category parent = Category.builder().id(1L).name("Computers").build();
+        Category category = Category.builder().id(2L).name("Portable computers").parent(parent).build();
 
         CategoryResponse response = sut.mapToCategoryResponse(category);
 
@@ -44,11 +44,4 @@ class CategoryMapperTest {
         assertEquals(parent.getId(), response.parentId());
     }
 
-    private static Category category(Long id, String name, Category parent) {
-        return Category.builder()
-            .id(id)
-            .name(name)
-            .parent(parent)
-            .build();
-    }
 }
