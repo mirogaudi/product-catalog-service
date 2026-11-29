@@ -1,7 +1,8 @@
 package mirogaudi.productcatalog.service.impl;
 
-import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.ProductResponse;
+import mirogaudi.productcatalog.mapper.ProductMapper;
 import mirogaudi.productcatalog.repository.ProductRepository;
 import mirogaudi.productcatalog.service.CategoryService;
 import mirogaudi.productcatalog.service.CurrencyExchangeService;
@@ -26,8 +27,13 @@ import static java.math.BigDecimal.ONE;
 import static java.math.BigDecimal.TEN;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
 import static mirogaudi.productcatalog.testhelper.Currencies.USD;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.product;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.productResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -37,11 +43,13 @@ import static org.mockito.Mockito.when;
 class ProductServiceImplTest {
 
     @Mock
-    private Supplier<Currency> baseCurrency;
+    private ProductRepository productRepository;
+    @Mock
+    private ProductMapper productMapper;
     @Mock
     private CategoryService categoryService;
     @Mock
-    private ProductRepository productRepository;
+    private Supplier<Currency> baseCurrency;
     @Mock
     private CurrencyExchangeService currencyExchangeService;
 
@@ -50,25 +58,53 @@ class ProductServiceImplTest {
 
     @Test
     void findAll() {
-        List<Product> expectedProducts = List.of(product(1L), product(2L));
-        when(productRepository.findAllWithCategories()).thenReturn(expectedProducts);
+        Product product1 = product(1L);
+        Product product2 = product(2L);
 
-        List<Product> products = sut.findAll();
-        assertEquals(expectedProducts, products);
+        ProductResponse productResponse1 = productResponse(product1);
+        ProductResponse productResponse2 = productResponse(product2);
+
+        when(productRepository.findAllWithCategories()).thenReturn(List.of(product1, product2));
+        when(productMapper.mapToProductResponse(product1)).thenReturn(productResponse1);
+        when(productMapper.mapToProductResponse(product2)).thenReturn(productResponse2);
+
+        List<ProductResponse> responses = sut.findAll();
+
+        assertNotNull(responses);
+        assertEquals(2, responses.size());
+        assertEquals(List.of(productResponse1, productResponse2), responses);
 
         verify(productRepository).findAllWithCategories();
+        verify(productMapper).mapToProductResponse(product1);
+        verify(productMapper).mapToProductResponse(product2);
     }
 
     @Test
     void find() {
         Long id = 1L;
-        Product expectedProduct = product(id);
-        when(productRepository.findByIdWithCategories(id)).thenReturn(Optional.of(expectedProduct));
+        Product product = product(id);
+        ProductResponse productResponse = productResponse(product);
 
-        Product product = sut.find(id);
-        assertEquals(expectedProduct, product);
+        when(productRepository.findByIdWithCategories(id)).thenReturn(Optional.of(product));
+        when(productMapper.mapToProductResponse(product)).thenReturn(productResponse);
+
+        Optional<ProductResponse> productResponseOptional = sut.find(id);
+        assertTrue(productResponseOptional.isPresent());
+        assertEquals(productResponse, productResponseOptional.get());
 
         verify(productRepository).findByIdWithCategories(id);
+        verify(productMapper).mapToProductResponse(product);
+    }
+
+    @Test
+    void find_not_found() {
+        Long id = 1L;
+        when(productRepository.findByIdWithCategories(id)).thenReturn(Optional.empty());
+
+        assertTrue(sut.find(id).isEmpty());
+
+        verify(productRepository).findByIdWithCategories(id);
+        verify(productMapper, never()).mapToProductResponse(any(Product.class));
     }
 
     @ParameterizedTest
@@ -336,18 +372,6 @@ class ProductServiceImplTest {
             () -> sut.delete(id));
 
         verify(productRepository, never()).save(any(Product.class));
-    }
-
-    private static Category category(Long id) {
-        return Category.builder()
-            .id(id)
-            .build();
-    }
-
-    private static Product product(Long id) {
-        return Product.builder()
-            .id(id)
-            .build();
     }
 
 }

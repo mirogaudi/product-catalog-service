@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.service.CategoryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -34,21 +35,18 @@ public class CategoryController {
     private final CategoryService categoryService;
 
     @GetMapping
-    public List<Category> getCategories() {
+    public List<CategoryResponse> getCategories() {
         return categoryService.findAll();
     }
 
     @GetMapping(value = "/{id}")
-    public ResponseEntity<Category> getCategory(
+    public ResponseEntity<CategoryResponse> getCategory(
         @Parameter(description = "Category ID")
         @PathVariable Long id
     ) {
-        Category category = categoryService.find(id);
-        if (category == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(category);
+        return categoryService.find(id)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping

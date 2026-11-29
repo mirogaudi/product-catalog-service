@@ -1,8 +1,10 @@
 package mirogaudi.productcatalog.service;
 
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryResponse;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -13,9 +15,17 @@ public interface CategoryService {
     /**
      * Finds all categories.
      *
-     * @return a list of categories
+     * @return a list of category response DTOs
      */
-    List<Category> findAll();
+    List<CategoryResponse> findAll();
+
+    /**
+     * Finds a category.
+     *
+     * @param id category id
+     * @return a category response DTO
+     */
+    Optional<CategoryResponse> find(Long id);
 
     /**
      * Finds categories by their IDs.
@@ -23,14 +33,6 @@ public interface CategoryService {
      * @return a list of categories
      */
     List<Category> findAllById(Set<Long> ids);
-
-    /**
-     * Finds a category.
-     *
-     * @param id category id
-     * @return a category
-     */
-    Category find(Long id);
 
     /**
      * Creates a category.

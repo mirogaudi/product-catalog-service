@@ -1,6 +1,8 @@
 package mirogaudi.productcatalog.service.impl;
 
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryResponse;
+import mirogaudi.productcatalog.mapper.CategoryMapper;
 import mirogaudi.productcatalog.repository.CategoryRepository;
 import mirogaudi.productcatalog.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -17,7 +19,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,22 +36,72 @@ class CategoryServiceImplTest {
 
     @Mock
     private CategoryRepository categoryRepository;
-
     @Mock
     private ProductRepository productRepository;
+
+    @Mock
+    private CategoryMapper categoryMapper;
 
     @InjectMocks
     private CategoryServiceImpl sut;
 
     @Test
     void findAll() {
-        List<Category> expectedCategories = List.of(category(1L), category(2L));
-        when(categoryRepository.findAll()).thenReturn(expectedCategories);
+        Category parentCategory = category(1L, "Computers", null);
+        Category category1 = category(2L, "Portable computers", parentCategory);
+        Category category2 = category(3L, "Apple", null);
 
-        List<Category> categories = sut.findAll();
-        assertEquals(expectedCategories, categories);
+        CategoryResponse categoryResponse1 = categoryResponse(category1);
+        CategoryResponse categoryResponse2 = categoryResponse(category2);
+
+        when(categoryRepository.findAll()).thenReturn(List.of(category1, category2));
+        when(categoryMapper.mapToCategoryResponse(category1)).thenReturn(categoryResponse1);
+        when(categoryMapper.mapToCategoryResponse(category2)).thenReturn(categoryResponse2);
+
+        List<CategoryResponse> responses = sut.findAll();
+
+        assertNotNull(responses);
+        assertEquals(2, responses.size());
+        assertEquals(List.of(categoryResponse1, categoryResponse2), responses);
 
         verify(categoryRepository).findAll();
+        verify(categoryMapper).mapToCategoryResponse(category1);
+        verify(categoryMapper).mapToCategoryResponse(category2);
+    }
+
+    @Test
+    void find_ok() {
+        Long id = 1L;
+        Category category = category(id);
+        CategoryResponse categoryResponse = categoryResponse(category);
+
+        when(categoryRepository.findById(id)).thenReturn(Optional.of(category));
+        when(categoryMapper.mapToCategoryResponse(category)).thenReturn(categoryResponse);
+
+        Optional<CategoryResponse> categoryResponseOptional = sut.find(id);
+        assertTrue(categoryResponseOptional.isPresent());
+        assertEquals(categoryResponse, categoryResponseOptional.get());
+
+        verify(categoryRepository).findById(id);
+        verify(categoryMapper).mapToCategoryResponse(category);
+    }
+
+    @Test
+    void find_not_found() {
+        Long id = 1L;
+        when(categoryRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertTrue(sut.find(id).isEmpty());
+
+        verify(categoryRepository).findById(id);
+        verify(categoryMapper, never()).mapToCategoryResponse(any(Category.class));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    void find_null_id(Long id) {
+        assertThrows(IllegalArgumentException.class,
+            () -> sut.find(id));
     }
 
     @Test
@@ -89,26 +144,6 @@ class CategoryServiceImplTest {
         assertTrue(categories.isEmpty());
 
         verify(categoryRepository).findAllById(ids);
-    }
-
-    @Test
-    void find() {
-        Long id = 1L;
-        Category expectedCategory = category(id);
-
-        when(categoryRepository.findById(id)).thenReturn(Optional.of(expectedCategory));
-
-        Category category = sut.find(id);
-        assertEquals(expectedCategory, category);
-
-        verify(categoryRepository).findById(id);
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void find_null_id(Long id) {
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.find(id));
     }
 
     @Test
@@ -279,12 +314,6 @@ class CategoryServiceImplTest {
             () -> sut.delete(id));
 
         verify(categoryRepository, never()).deleteById(any(Long.class));
-    }
-
-    private static Category category(Long id) {
-        return Category.builder()
-            .id(id)
-            .build();
     }
 
 }

@@ -4,6 +4,8 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.ProductResponse;
+import mirogaudi.productcatalog.mapper.ProductMapper;
 import mirogaudi.productcatalog.repository.ProductRepository;
 import mirogaudi.productcatalog.service.CategoryService;
 import mirogaudi.productcatalog.service.CurrencyExchangeService;
@@ -15,6 +17,7 @@ import org.springframework.util.Assert;
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -25,17 +28,21 @@ public class ProductServiceImpl implements ProductService {
 
     private final Supplier<Currency> baseCurrency;
     private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
     private final CategoryService categoryService;
     private final CurrencyExchangeService currencyExchangeService;
 
     @Override
-    public List<Product> findAll() {
-        return productRepository.findAllWithCategories();
+    public List<ProductResponse> findAll() {
+        return productRepository.findAllWithCategories().stream()
+            .map(productMapper::mapToProductResponse)
+            .toList();
     }
 
     @Override
-    public Product find(@NonNull Long id) {
-        return findByIdWithCategories(id);
+    public Optional<ProductResponse> find(@NonNull Long id) {
+        return productRepository.findByIdWithCategories(id)
+            .map(productMapper::mapToProductResponse);
     }
 
     private Product findByIdWithCategories(@NonNull Long id) {

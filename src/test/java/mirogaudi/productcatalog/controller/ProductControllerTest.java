@@ -3,6 +3,7 @@ package mirogaudi.productcatalog.controller;
 import mirogaudi.productcatalog.connector.ConnectorRuntimeException;
 import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.service.ProductService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -15,10 +16,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static java.math.BigDecimal.TEN;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.product;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.productResponse;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -33,6 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,37 +60,70 @@ class ProductControllerTest {
 
     @Test
     void getProducts() throws Exception {
-        Category category = category(2L);
-        Product product = product(1L, "product", category);
+        Category parentCategory = category(1L, "parentCategory", null);
+        Category category = category(2L, "category", parentCategory);
 
-        given(productService.findAll()).willReturn(List.of(product));
+        Product product1 = product(3L, "product1", parentCategory);
+        Product product2 = product(4L, "product2", category);
+
+        ProductResponse productResponse1 = productResponse(product1);
+        ProductResponse productResponse2 = productResponse(product2);
+
+        given(productService.findAll()).willReturn(List.of(productResponse1, productResponse2));
 
         mockMvc.perform(get(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$", hasSize(1)))
-            .andExpect(jsonPath("$[0].id", is(product.getId().intValue())))
-            .andExpect(jsonPath("$[0].name", is(product.getName())))
-            .andExpect(jsonPath("$[0].categoryIds", hasSize(1)))
-            .andExpect(jsonPath("$[0].categoryIds", hasItems(category.getId().intValue())));
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(content().json("""
+                [
+                    {
+                        "id":3,
+                        "name":"product1",
+                        "price":1,
+                        "currency":"EUR",
+                        "originalPrice":2,
+                        "originalCurrency":"USD",
+                        "categories":[{"id":1,"name":"parentCategory","parentId":null}]
+                    },
+                    {
+                        "id":4,
+                        "name":"product2",
+                        "price":1,
+                        "currency":"EUR",
+                        "originalPrice":2,
+                        "originalCurrency":"USD",
+                        "categories":[{"id":2,"name":"category","parentId":1}]
+                    }
+                ]
+                """));
 
         verify(productService).findAll();
     }
 
     @Test
     void getProduct_ok() throws Exception {
-        Category category = category(2L);
-        Product product = product(1L, "product", category);
+        Category parentCategory = category(1L, "parentCategory", null);
+        Category category = category(2L, "category", parentCategory);
+        Product product = product(3L, "product", category);
+        ProductResponse productResponse = productResponse(product);
 
-        given(productService.find(product.getId())).willReturn(product);
+        given(productService.find(product.getId())).willReturn(Optional.of(productResponse));
 
         mockMvc.perform(get(API_PRODUCTS + "/" + product.getId())
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id", is(product.getId().intValue())))
-            .andExpect(jsonPath("$.name", is(product.getName())))
-            .andExpect(jsonPath("$.categoryIds", hasSize(1)))
-            .andExpect(jsonPath("$.categoryIds", hasItems(category.getId().intValue())));
+            .andExpect(content().json("""
+                {
+                         "id":3,
+                         "name":"product",
+                         "price":1,
+                         "currency":"EUR",
+                         "originalPrice":2,
+                         "originalCurrency":"USD",
+                         "categories":[{"id":2,"name":"category","parentId":1}]
+                     }
+                """));
 
         verify(productService).find(product.getId());
     }
@@ -93,7 +132,7 @@ class ProductControllerTest {
     void getProduct_notFound() throws Exception {
         var nonExistingProductId = -123L;
 
-        given(productService.find(nonExistingProductId)).willReturn(null);
+        given(productService.find(nonExistingProductId)).willReturn(Optional.empty());
 
         mockMvc.perform(get(API_PRODUCTS + "/" + nonExistingProductId)
                 .contentType(MediaType.APPLICATION_JSON))
@@ -349,22 +388,6 @@ class ProductControllerTest {
             .andExpect(status().isOk());
 
         verify(productService).delete(productId);
-    }
-
-    private static Category category(Long id) {
-        return Category.builder()
-            .id(id)
-            .build();
-    }
-
-    private static Product product(Long id, String name, Category... categories) {
-        return Product.builder()
-            .id(id)
-            .name(name)
-            .originalPrice(TEN)
-            .originalCurrency(EUR.getCurrencyCode())
-            .categories(List.of(categories))
-            .build();
     }
 
 }
