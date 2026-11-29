@@ -147,13 +147,14 @@ class ProductControllerTest {
         Category category2 = category(3L);
         Set<Long> categoryIds = Set.of(category1.getId(), category2.getId());
         Product product = product(1L, "product", category1, category2);
+        ProductResponse productResponse = productResponse(product);
 
         given(productService.create(
             product.getName(),
             product.getOriginalPrice(),
             Currency.getInstance(product.getOriginalCurrency()),
             categoryIds
-        )).willReturn(product);
+        )).willReturn(productResponse);
 
         mockMvc.perform(post(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -164,8 +165,8 @@ class ProductControllerTest {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id", is(product.getId().intValue())))
             .andExpect(jsonPath("$.name", is(product.getName())))
-            .andExpect(jsonPath("$.categoryIds", hasSize(2)))
-            .andExpect(jsonPath("$.categoryIds", hasItems(category1.getId().intValue(), category2.getId().intValue())));
+            .andExpect(jsonPath("$.categories", hasSize(2)))
+            .andExpect(jsonPath("$.categories[*].id", hasItems(category1.getId().intValue(), category2.getId().intValue())));
 
         verify(productService).create(
             product.getName(),
@@ -294,6 +295,7 @@ class ProductControllerTest {
         Category category2 = category(3L);
         Set<Long> categoryIds = Set.of(category1.getId(), category2.getId());
         Product product = product(2L, "updated product", category1, category2);
+        ProductResponse productResponse = productResponse(product);
 
         given(productService.update(
             product.getId(),
@@ -301,7 +303,7 @@ class ProductControllerTest {
             product.getOriginalPrice(),
             Currency.getInstance(product.getOriginalCurrency()),
             categoryIds
-        )).willReturn(product);
+        )).willReturn(productResponse);
 
         mockMvc.perform(put(API_PRODUCTS + "/" + product.getId())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -312,8 +314,8 @@ class ProductControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id", is(product.getId().intValue())))
             .andExpect(jsonPath("$.name", is(product.getName())))
-            .andExpect(jsonPath("$.categoryIds", hasSize(2)))
-            .andExpect(jsonPath("$.categoryIds", hasItems(category1.getId().intValue(), category2.getId().intValue())));
+            .andExpect(jsonPath("$.categories", hasSize(2)))
+            .andExpect(jsonPath("$.categories[*].id", hasItems(category1.getId().intValue(), category2.getId().intValue())));
 
         verify(productService).update(
             product.getId(),
