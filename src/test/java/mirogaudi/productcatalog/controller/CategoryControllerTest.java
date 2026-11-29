@@ -1,6 +1,7 @@
 package mirogaudi.productcatalog.controller;
 
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.service.CategoryService;
 import org.junit.jupiter.api.AfterEach;
@@ -19,12 +20,13 @@ import java.util.List;
 import java.util.Optional;
 
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryRequest;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -113,32 +115,36 @@ class CategoryControllerTest {
 
     @Test
     void createCategory() throws Exception {
-        Category category = category(1L, "category", null);
+        Category parentCategory = category(1L, "parentCategory", null);
+        Category category = category(2L, "category", parentCategory);
         CategoryResponse categoryResponse = categoryResponse(category);
 
-        given(categoryService.create(category.getName(), null)).willReturn(categoryResponse);
+        CategoryRequest categoryRequest = categoryRequest(category.getName(), parentCategory.getId());
+        given(categoryService.create(categoryRequest)).willReturn(categoryResponse);
 
         mockMvc.perform(post(API_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", category.getName()))
+                .content("""
+                    {"name":"category","parentId":1}
+                    """))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.id", is(category.getId().intValue())))
+            .andExpect(jsonPath("$.id", greaterThan(0)))
             .andExpect(jsonPath("$.name", is(category.getName())))
-            .andExpect(jsonPath("$.parentId", nullValue()));
+            .andExpect(jsonPath("$.parentId", is(parentCategory.getId().intValue())));
 
-        verify(categoryService).create(category.getName(), null);
+        verify(categoryService).create(categoryRequest);
     }
 
     @Test
     void createCategory_nameTooShort() throws Exception {
-        String tooShortName = "ab";
-
         mockMvc.perform(post(API_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", tooShortName))
+                .content("""
+                    {"name":"ab"}
+                    """))
             .andExpect(status().isBadRequest());
 
-        verify(categoryService, never()).create(anyString(), anyLong());
+        verify(categoryService, never()).create(any(CategoryRequest.class));
     }
 
     @ParameterizedTest
@@ -149,44 +155,51 @@ class CategoryControllerTest {
     void createCategory_conflict(Class<? extends Throwable> clazz) throws Exception {
         Category category = category(1L, "category", null);
 
-        given(categoryService.create(category.getName(), null)).willThrow(clazz);
+        CategoryRequest categoryRequest = new CategoryRequest(category.getName(), null);
+        given(categoryService.create(categoryRequest)).willThrow(clazz);
 
         mockMvc.perform(post(API_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", category.getName()))
+                .content("""
+                    {"name":"category"}
+                    """))
             .andExpect(status().isConflict());
 
-        verify(categoryService).create(category.getName(), null);
+        verify(categoryService).create(categoryRequest);
     }
 
     @Test
     void updateCategory() throws Exception {
-        Category category = category(1L, "category", null);
+        Category parentCategory = category(1L, "parentCategory", null);
+        Category category = category(2L, "category", parentCategory);
         CategoryResponse categoryResponse = categoryResponse(category);
 
-        given(categoryService.update(category.getId(), category.getName(), null)).willReturn(categoryResponse);
+        CategoryRequest categoryRequest = categoryRequest(category.getName(), parentCategory.getId());
+        given(categoryService.update(category.getId(), categoryRequest)).willReturn(categoryResponse);
 
         mockMvc.perform(put(API_CATEGORIES + "/" + category.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", category.getName()))
+                .content("""
+                    {"name":"category","parentId":1}
+                    """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id", is(category.getId().intValue())))
             .andExpect(jsonPath("$.name", is(category.getName())))
-            .andExpect(jsonPath("$.parentId", nullValue()));
+            .andExpect(jsonPath("$.parentId", is(parentCategory.getId().intValue())));
 
-        verify(categoryService).update(category.getId(), category.getName(), null);
+        verify(categoryService).update(category.getId(), categoryRequest);
     }
 
     @Test
     void updateCategory_nameTooShort() throws Exception {
-        String tooShortName = "ab";
-
         mockMvc.perform(put(API_CATEGORIES + "/" + 1L)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", tooShortName))
+                .content("""
+                    {"name":"ab"}
+                    """))
             .andExpect(status().isBadRequest());
 
-        verify(categoryService, never()).update(anyLong(), anyString(), anyLong());
+        verify(categoryService, never()).update(anyLong(), any(CategoryRequest.class));
     }
 
     @Test

@@ -29,7 +29,7 @@ class CategoryControllerIntegrationTest {
 
     private static final String API_CATEGORIES = "/api/v1/categories";
 
-    private static final String DB_NAME = "pcs-test-categories-" + System.currentTimeMillis();
+    private static final String DB_NAME = "pcs-test-category-controller-" + System.currentTimeMillis();
 
     @DynamicPropertySource
     static void configureDataSource(DynamicPropertyRegistry registry) {
@@ -80,9 +80,11 @@ class CategoryControllerIntegrationTest {
     @Test
     void createCategory() {
         given()
+            .contentType("application/json")
+            .body("""
+                {"name":"Laptops","parentId":1}
+                """)
             .when()
-            .formParam("name", "Laptops")
-            .formParam("parentId", 1)
             .post(API_CATEGORIES)
             .then()
             .statusCode(201)
@@ -92,11 +94,12 @@ class CategoryControllerIntegrationTest {
 
     @Test
     void createCategory_nameTooShort() {
-        String tooShortName = "ab";
-
         given()
+            .contentType("application/json")
+            .body("""
+                {"name":"ab"}
+                """)
             .when()
-            .formParam("name", tooShortName)
             .post(API_CATEGORIES)
             .then()
             .statusCode(400);
@@ -105,8 +108,11 @@ class CategoryControllerIntegrationTest {
     @Test
     void createCategory_nonunique() {
         given()
+            .contentType("application/json")
+            .body("""
+                {"name":"Computers"}
+                """)
             .when()
-            .formParam("name", "Computers")
             .post(API_CATEGORIES)
             .then()
             .statusCode(409);
@@ -115,9 +121,11 @@ class CategoryControllerIntegrationTest {
     @Test
     void updateCategory() {
         given()
+            .contentType("application/json")
+            .body("""
+                {"name":"Tablets1","parentId":1}
+                """)
             .when()
-            .formParam("name", "Tablets1")
-            .formParam("parentId", 1)
             .put(API_CATEGORIES + "/3")
             .then()
             .statusCode(200)
@@ -129,8 +137,11 @@ class CategoryControllerIntegrationTest {
     @Test
     void updateCategory_remove_Parent() {
         given()
+            .contentType("application/json")
+            .body("""
+                {"name":"Tablets2","parentId":null}
+                """)
             .when()
-            .formParam("name", "Tablets2")
             .put(API_CATEGORIES + "/3")
             .then()
             .statusCode(200)
@@ -141,11 +152,12 @@ class CategoryControllerIntegrationTest {
 
     @Test
     void updateCategory_nameTooShort() {
-        String tooShortName = "ab";
-
         given()
+            .contentType("application/json")
+            .body("""
+                {"name":"ab"}
+                """)
             .when()
-            .formParam("name", tooShortName)
             .put(API_CATEGORIES + "/1")
             .then()
             .statusCode(400);
@@ -156,8 +168,11 @@ class CategoryControllerIntegrationTest {
         var nonExistingCategoryId = -123L;
 
         given()
+            .contentType("application/json")
+            .body("""
+                {"name":"Nonexistent"}
+                """)
             .when()
-            .formParam("name", "Nonexistent")
             .put(API_CATEGORIES + "/" + nonExistingCategoryId)
             .then()
             .statusCode(500);
@@ -166,8 +181,11 @@ class CategoryControllerIntegrationTest {
     @Test
     void deleteCategory() {
         Response response = given()
+            .contentType("application/json")
+            .body("""
+                {"name":"Tmp Category"}
+                """)
             .when()
-            .formParam("name", "Tmp Category")
             .post(API_CATEGORIES);
 
         var tmpCategoryId = response.jsonPath().getLong("id");
