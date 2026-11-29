@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 public record ProductRequest(
@@ -15,4 +16,12 @@ public record ProductRequest(
     @NotBlank @Size(min = 3, max = 3) String originalCurrency,
     @NotEmpty List<Long> categoryIds
 ) {
+    public ProductRequest {
+        categoryIds = categoryIds == null ? null : new ArrayList<>(categoryIds);
+    }
+
+    @Override
+    public List<Long> categoryIds() {
+        return categoryIds == null ? null : new ArrayList<>(categoryIds);
+    }
 }

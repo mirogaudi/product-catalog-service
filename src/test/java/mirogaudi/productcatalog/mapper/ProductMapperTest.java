@@ -44,7 +44,7 @@ class ProductMapperTest {
     }
 
     @Test
-    void mapToProductResponse_mapsProductFieldsAndCategories() {
+    void mapToProductResponse_with_categories() {
         Category parentCategory = category(1L, "Computers", null);
         Category category1 = category(2L, "Portable computers", parentCategory);
         Category category2 = category(3L, "Apple", null);

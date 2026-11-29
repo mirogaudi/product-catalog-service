@@ -1,13 +1,13 @@
 package mirogaudi.productcatalog.dto;
 
-import jakarta.validation.Validation;
-import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryRequest;
+import static mirogaudi.productcatalog.testhelper.ValidationTestHelper.assertPropertyInvalid;
+import static mirogaudi.productcatalog.testhelper.ValidationTestHelper.assertPropertyValid;
 
 class CategoryRequestTest {
 
@@ -15,41 +15,33 @@ class CategoryRequestTest {
     @NullSource
     @ValueSource(strings = {"", " "})
     void categoryRequest_null_or_blank_name(String name) {
-        CategoryRequest request = new CategoryRequest(name, null);
+        CategoryRequest request = categoryRequest(name, null);
 
-        try (ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory()) {
-            assertTrue(validatorFactory.getValidator().validate(request).stream()
-                .anyMatch(violation -> violation.getPropertyPath().toString().equals("name")));
-        }
+        assertPropertyInvalid(request, "name");
     }
 
     @ParameterizedTest
     @ValueSource(ints = {2, 129})
     void categoryRequest_invalid_name_length(int length) {
-        CategoryRequest request = new CategoryRequest("a".repeat(length), null);
+        String name = "a".repeat(length);
+        CategoryRequest request = categoryRequest(name, null);
 
-        try (ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory()) {
-            assertTrue(validatorFactory.getValidator().validate(request).stream()
-                .anyMatch(violation -> violation.getPropertyPath().toString().equals("name")));
-        }
+        assertPropertyInvalid(request, "name");
     }
 
     @ParameterizedTest
     @ValueSource(ints = {3, 128})
     void categoryRequest_valid_name_length(int length) {
-        CategoryRequest request = new CategoryRequest("a".repeat(length), null);
+        String name = "a".repeat(length);
+        CategoryRequest request = categoryRequest(name, null);
 
-        try (ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory()) {
-            assertTrue(validatorFactory.getValidator().validate(request).isEmpty());
-        }
+        assertPropertyValid(request, "name");
     }
 
     @Test
-    void categoryRequest_shouldAllowMissingParentId() {
-        CategoryRequest request = new CategoryRequest("category", null);
+    void categoryRequest_should_allow_null_parentId() {
+        CategoryRequest request = categoryRequest("category", null);
 
-        try (ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory()) {
-            assertTrue(validatorFactory.getValidator().validate(request).isEmpty());
-        }
+        assertPropertyValid(request, "parentId");
     }
 }

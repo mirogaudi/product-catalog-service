@@ -93,7 +93,7 @@ class CategoryControllerIntegrationTest {
     }
 
     @Test
-    void createCategory_nameTooShort() {
+    void createCategory_name_too_short() {
         given()
             .contentType("application/json")
             .body("""
@@ -106,7 +106,7 @@ class CategoryControllerIntegrationTest {
     }
 
     @Test
-    void createCategory_nonunique() {
+    void createCategory_nonunique_name() {
         given()
             .contentType("application/json")
             .body("""
@@ -151,7 +151,7 @@ class CategoryControllerIntegrationTest {
     }
 
     @Test
-    void updateCategory_nameTooShort() {
+    void updateCategory_name_too_short() {
         given()
             .contentType("application/json")
             .body("""

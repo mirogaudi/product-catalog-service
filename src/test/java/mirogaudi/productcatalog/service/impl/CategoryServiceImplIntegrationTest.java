@@ -34,7 +34,7 @@ class CategoryServiceImplIntegrationTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", " ", "ab"})
-    void create_validatesCategoryRequest(String name) {
+    void create_validates_CategoryRequest(String name) {
         CategoryRequest categoryRequest = categoryRequest(name, null);
 
         ConstraintViolationException exception = assertThrows(ConstraintViolationException.class,
@@ -47,7 +47,7 @@ class CategoryServiceImplIntegrationTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", " ", "ab"})
-    void update_validatesCategoryRequest(String name) {
+    void update_validates_CategoryRequest(String name) {
         CategoryRequest categoryRequest = categoryRequest(name, null);
 
         ConstraintViolationException exception = assertThrows(ConstraintViolationException.class,

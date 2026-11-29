@@ -136,7 +136,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    void createCategory_nameTooShort() throws Exception {
+    void createCategory_name_too_short() throws Exception {
         mockMvc.perform(post(API_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -155,7 +155,7 @@ class CategoryControllerTest {
     void createCategory_conflict(Class<? extends Throwable> clazz) throws Exception {
         Category category = category(1L, "category", null);
 
-        CategoryRequest categoryRequest = new CategoryRequest(category.getName(), null);
+        CategoryRequest categoryRequest = categoryRequest(category.getName(), null);
         given(categoryService.create(categoryRequest)).willThrow(clazz);
 
         mockMvc.perform(post(API_CATEGORIES)
@@ -191,7 +191,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    void updateCategory_nameTooShort() throws Exception {
+    void updateCategory_name_too_short() throws Exception {
         mockMvc.perform(put(API_CATEGORIES + "/" + 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

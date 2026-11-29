@@ -111,7 +111,7 @@ class ProductControllerIntegrationTest {
     }
 
     @Test
-    void createProduct_nameTooShort() {
+    void createProduct_name_too_short() {
         String tooShortName = "ab";
 
         given()
@@ -126,7 +126,7 @@ class ProductControllerIntegrationTest {
     }
 
     @Test
-    void createProduct_nonunique() {
+    void createProduct_nonunique_name() {
         given()
             .when()
             .formParam("name", "iPad")
@@ -163,7 +163,7 @@ class ProductControllerIntegrationTest {
     }
 
     @Test
-    void updateProduct_nameTooShort() {
+    void updateProduct_name_too_short() {
         String tooShortName = "ab";
 
         given()

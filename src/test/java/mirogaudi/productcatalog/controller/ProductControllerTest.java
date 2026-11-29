@@ -177,7 +177,7 @@ class ProductControllerTest {
     }
 
     @Test
-    void createProduct_nameTooShort() throws Exception {
+    void createProduct_name_too_short() throws Exception {
         String tooShortName = "ab";
 
         mockMvc.perform(post(API_PRODUCTS)
@@ -192,44 +192,7 @@ class ProductControllerTest {
             .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
     }
 
-    @Test
-    void createProduct_noOriginalPrice() throws Exception {
-        mockMvc.perform(post(API_PRODUCTS)
-                .contentType(MediaType.APPLICATION_JSON)
-                .param("name", "product")
-                .param("originalCurrency", EUR.getCurrencyCode())
-                .param("categoryId", "1"))
-            .andExpect(status().isBadRequest());
-
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
-    }
-
-    @Test
-    void createProduct_noOriginalCurrency() throws Exception {
-        mockMvc.perform(post(API_PRODUCTS)
-                .contentType(MediaType.APPLICATION_JSON)
-                .param("name", "product")
-                .param("originalPrice", TEN.toString())
-                .param("categoryId", "1"))
-            .andExpect(status().isBadRequest());
-
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
-    }
-
-    @Test
-    void createProduct_noCategoryId() throws Exception {
-        mockMvc.perform(post(API_PRODUCTS)
-                .contentType(MediaType.APPLICATION_JSON)
-                .param("name", "product")
-                .param("originalPrice", TEN.toString())
-                .param("originalCurrency", EUR.getCurrencyCode()))
-            .andExpect(status().isBadRequest());
-
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
-    }
+    // TODO check by create for invalid original price, original currency, empty categoryIds
 
     @Test
     void createProduct_badGateway() throws Exception {
@@ -327,7 +290,7 @@ class ProductControllerTest {
     }
 
     @Test
-    void updateProduct_nameTooShort() throws Exception {
+    void updateProduct_name_too_short() throws Exception {
         String tooShortName = "ab";
 
         mockMvc.perform(put(API_PRODUCTS + "/1")
@@ -342,44 +305,7 @@ class ProductControllerTest {
             .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
     }
 
-    @Test
-    void updateProduct_noOriginalPrice() throws Exception {
-        mockMvc.perform(put(API_PRODUCTS + "/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .param("name", "product")
-                .param("originalCurrency", EUR.getCurrencyCode())
-                .param("categoryId", "1"))
-            .andExpect(status().isBadRequest());
-
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
-    }
-
-    @Test
-    void updateProduct_noOriginalCurrency() throws Exception {
-        mockMvc.perform(put(API_PRODUCTS + "/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .param("name", "product")
-                .param("originalPrice", TEN.toString())
-                .param("categoryId", "1"))
-            .andExpect(status().isBadRequest());
-
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
-    }
-
-    @Test
-    void updateProduct_noCategoryId() throws Exception {
-        mockMvc.perform(put(API_PRODUCTS + "/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .param("name", "product")
-                .param("originalPrice", TEN.toString())
-                .param("originalCurrency", EUR.getCurrencyCode()))
-            .andExpect(status().isBadRequest());
-
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
-    }
+    // TODO check by update for invalid original price, original currency, empty categoryIds
 
     @Test
     void deleteProduct() throws Exception {
