@@ -2,6 +2,7 @@ package mirogaudi.productcatalog.testhelper;
 
 import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.dto.ProductResponse;
 
@@ -26,6 +27,13 @@ public class TestDataFactory {
             .name(name)
             .parent(parent)
             .build();
+    }
+
+    public static CategoryRequest categoryRequest(String name, Long parentId) {
+        return new CategoryRequest(
+            name,
+            parentId
+        );
     }
 
     public static CategoryResponse categoryResponse(Category category) {

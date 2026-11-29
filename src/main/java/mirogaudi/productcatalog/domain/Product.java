@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -36,7 +37,7 @@ import java.util.List;
 public class Product extends BaseEntity {
 
     @Column(name = "name", nullable = false, unique = true)
-    @NotNull
+    @NotBlank
     @Size(min = 3, max = 256)
     @ToString.Include
     private String name;

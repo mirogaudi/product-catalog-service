@@ -3,6 +3,7 @@ package mirogaudi.productcatalog.service.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.mapper.CategoryMapper;
 import mirogaudi.productcatalog.repository.CategoryRepository;
@@ -11,6 +12,7 @@ import mirogaudi.productcatalog.service.CategoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +21,7 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Validated
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
@@ -47,42 +50,43 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
-    public CategoryResponse create(@NonNull String name,
-                                   Long parentId) {
-        Category category = new Category();
-
-        return categoryMapper.mapToCategoryResponse(save(category, name, parentId));
+    public CategoryResponse create(@NonNull CategoryRequest categoryRequest) {
+        return categoryMapper.mapToCategoryResponse(
+            save(new Category(), categoryRequest)
+        );
     }
 
     @Override
     @Transactional
     public CategoryResponse update(@NonNull Long id,
-                                   @NonNull String name,
-                                   Long parentId) {
-        Category category = categoryRepository.findById(id).orElse(null);
+                                   @NonNull CategoryRequest categoryRequest) {
+        Optional<Category> categoryOptional = categoryRepository.findById(id);
 
-        Assert.state(category != null, String.format(
+        Assert.state(categoryOptional.isPresent(), String.format(
             "Category with id '%d' not found", id));
 
-        return categoryMapper.mapToCategoryResponse(save(category, name, parentId));
+        return categoryMapper.mapToCategoryResponse(
+            save(categoryOptional.get(), categoryRequest)
+        );
     }
 
     private Category save(Category category,
-                          String name,
-                          Long parentId) {
-        category.setName(name);
+                          CategoryRequest categoryRequest) {
+        category.setName(categoryRequest.name());
 
-        Category parent = null;
-        if (parentId != null) {
+        Long parentId = categoryRequest.parentId();
+        if (parentId == null) {
+            category.setParent(null);
+        } else {
             Assert.isTrue(!parentId.equals(category.getId()), String.format(
                 "Parent category id '%d' is invalid: category can not be a parent of itself", parentId));
 
-            parent = categoryRepository.findById(parentId).orElse(null);
-
-            Assert.state(parent != null, String.format(
+            Optional<Category> parentOptional = categoryRepository.findById(parentId);
+            Assert.state(parentOptional.isPresent(), String.format(
                 "Parent category with id '%d' not found", parentId));
+
+            category.setParent(parentOptional.get());
         }
-        category.setParent(parent);
 
         return categoryRepository.save(category);
     }

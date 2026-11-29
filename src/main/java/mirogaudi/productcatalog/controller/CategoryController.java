@@ -2,8 +2,9 @@ package mirogaudi.productcatalog.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.service.CategoryService;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -50,13 +51,9 @@ public class CategoryController {
 
     @PostMapping
     public ResponseEntity<CategoryResponse> createCategory(
-        @Parameter(description = "Category name")
-        @RequestParam @Size(min = 3, max = 128) String name,
-
-        @Parameter(description = "Parent category ID")
-        @RequestParam(required = false) Long parentId
+        @Valid @RequestBody CategoryRequest categoryRequest
     ) {
-        CategoryResponse createdCategory = categoryService.create(name, parentId);
+        CategoryResponse createdCategory = categoryService.create(categoryRequest);
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
@@ -71,14 +68,9 @@ public class CategoryController {
     public ResponseEntity<CategoryResponse> updateCategory(
         @Parameter(description = "Category ID")
         @PathVariable Long id,
-
-        @Parameter(description = "Category name")
-        @RequestParam @Size(min = 3, max = 128) String name,
-
-        @Parameter(description = "Parent category ID")
-        @RequestParam(required = false) Long parentId
+        @Valid @RequestBody CategoryRequest categoryRequest
     ) {
-        CategoryResponse updatedCategory = categoryService.update(id, name, parentId);
+        CategoryResponse updatedCategory = categoryService.update(id, categoryRequest);
 
         return ResponseEntity.ok(updatedCategory);
     }

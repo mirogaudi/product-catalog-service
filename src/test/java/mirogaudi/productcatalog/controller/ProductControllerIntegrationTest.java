@@ -31,7 +31,7 @@ class ProductControllerIntegrationTest {
 
     private static final String API_PRODUCTS = "/api/v1/products";
 
-    private static final String DB_NAME = "pcs-test-products-" + System.currentTimeMillis();
+    private static final String DB_NAME = "pcs-test-product-controller" + System.currentTimeMillis();
 
     @DynamicPropertySource
     static void configureDataSource(DynamicPropertyRegistry registry) {
