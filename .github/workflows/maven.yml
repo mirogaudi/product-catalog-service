@@ -30,6 +30,7 @@ jobs:
         run: ./mvnw -B verify -Pcheckstyle,pmd,spotbugs -Pintegration-test -Pcode-coverage
 
       - name: Generate JaCoCo badges
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: cicirello/jacoco-badge-generator@v2
         with:
           generate-coverage-badge: false
@@ -38,8 +39,9 @@ jobs:
           generate-branches-endpoint: true
 
       - name: Commit JaCoCo Badges
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: EndBug/add-and-commit@v11
         with:
-          add: '*.json'
+          add: '.github/badges/branches.json .github/badges/jacoco.json'
           default_author: github_actions
           message: 'Update JaCoCo badges'
