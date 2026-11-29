@@ -1,6 +1,5 @@
 package mirogaudi.productcatalog.service;
 
-import mirogaudi.productcatalog.domain.Product;
 import mirogaudi.productcatalog.dto.ProductResponse;
 
 import java.math.BigDecimal;
@@ -36,12 +35,12 @@ public interface ProductService {
      * @param originalPrice    product original price
      * @param originalCurrency product original currency
      * @param categoryIds      a set of IDs of categories
-     * @return created product
+     * @return created product response DTO
      */
-    Product create(String name,
-                   BigDecimal originalPrice,
-                   Currency originalCurrency,
-                   Set<Long> categoryIds);
+    ProductResponse create(String name,
+                           BigDecimal originalPrice,
+                           Currency originalCurrency,
+                           Set<Long> categoryIds);
 
     /**
      * Updates a product.
@@ -51,13 +50,13 @@ public interface ProductService {
      * @param originalPrice    product original price
      * @param originalCurrency product original currency
      * @param categoryIds      a set of IDs of categories
-     * @return updated product
+     * @return updated product response DTO
      */
-    Product update(Long id,
-                   String name,
-                   BigDecimal originalPrice,
-                   Currency originalCurrency,
-                   Set<Long> categoryIds);
+    ProductResponse update(Long id,
+                           String name,
+                           BigDecimal originalPrice,
+                           Currency originalCurrency,
+                           Set<Long> categoryIds);
 
     /**
      * Deletes a product.

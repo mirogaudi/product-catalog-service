@@ -103,7 +103,11 @@ class ProductControllerIntegrationTest {
             .body("originalCurrency", equalTo("USD"))
             .body("price.toString()", notNullValue())
             .body("currency", equalTo("EUR"))
-            .body("categoryIds", hasItems(1, 4));
+            .body("categories*.id", hasItems(1, 4))
+            .body("categories.find { it.id == 1 }.name", equalTo("Computers"))
+            .body("categories.find { it.id == 1 }.parentId", equalTo(null))
+            .body("categories.find { it.id == 4 }.name", equalTo("Apple"))
+            .body("categories.find { it.id == 4 }.parentId", equalTo(null));
     }
 
     @Test
@@ -151,7 +155,11 @@ class ProductControllerIntegrationTest {
             .body("originalCurrency", equalTo("EUR"))
             .body("price.toString()", equalTo("1499.99"))
             .body("currency", equalTo("EUR"))
-            .body("categoryIds", hasItems(1, 5));
+            .body("categories*.id", hasItems(1, 5))
+            .body("categories.find { it.id == 1 }.name", equalTo("Computers"))
+            .body("categories.find { it.id == 1 }.parentId", equalTo(null))
+            .body("categories.find { it.id == 5 }.name", equalTo("Lenovo"))
+            .body("categories.find { it.id == 5 }.parentId", equalTo(null));
     }
 
     @Test

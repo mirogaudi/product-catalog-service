@@ -114,8 +114,9 @@ class CategoryControllerTest {
     @Test
     void createCategory() throws Exception {
         Category category = category(1L, "category", null);
+        CategoryResponse categoryResponse = categoryResponse(category);
 
-        given(categoryService.create(category.getName(), null)).willReturn(category);
+        given(categoryService.create(category.getName(), null)).willReturn(categoryResponse);
 
         mockMvc.perform(post(API_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -161,8 +162,9 @@ class CategoryControllerTest {
     @Test
     void updateCategory() throws Exception {
         Category category = category(1L, "category", null);
+        CategoryResponse categoryResponse = categoryResponse(category);
 
-        given(categoryService.update(category.getId(), category.getName(), null)).willReturn(category);
+        given(categoryService.update(category.getId(), category.getName(), null)).willReturn(categoryResponse);
 
         mockMvc.perform(put(API_CATEGORIES + "/" + category.getId())
                 .contentType(MediaType.APPLICATION_JSON)

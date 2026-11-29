@@ -7,7 +7,6 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import mirogaudi.productcatalog.domain.Product;
 import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.service.ProductService;
 import org.springframework.http.ResponseEntity;
@@ -55,7 +54,7 @@ public class ProductController {
     }
 
     @PostMapping
-    public ResponseEntity<Product> createProduct(
+    public ResponseEntity<ProductResponse> createProduct(
         @Parameter(description = "Product name")
         @RequestParam @Size(min = 3, max = 256) String name,
 
@@ -69,7 +68,7 @@ public class ProductController {
         @Parameter(description = "Product category ID")
         @RequestParam @NotEmpty Long... categoryId
     ) {
-        Product createdProduct = productService.create(
+        ProductResponse createdProduct = productService.create(
             name,
             originalPrice, Currency.getInstance(originalCurrency),
             Set.of(categoryId)
@@ -78,14 +77,14 @@ public class ProductController {
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(createdProduct.getId())
+            .buildAndExpand(createdProduct.id())
             .toUri();
 
         return ResponseEntity.created(location).body(createdProduct);
     }
 
     @PutMapping(value = "/{id}")
-    public ResponseEntity<Product> updateProduct(
+    public ResponseEntity<ProductResponse> updateProduct(
         @Parameter(description = "Product ID")
         @PathVariable Long id,
 
@@ -102,11 +101,13 @@ public class ProductController {
         @Parameter(description = "Product category ID")
         @RequestParam @NotEmpty Long... categoryId
     ) {
-        return ResponseEntity.ok(productService.update(
+        ProductResponse updatedProduct = productService.update(
             id, name,
             originalPrice, Currency.getInstance(originalCurrency),
             Set.of(categoryId)
-        ));
+        );
+
+        return ResponseEntity.ok(updatedProduct);
     }
 
     @DeleteMapping(value = "/{id}")

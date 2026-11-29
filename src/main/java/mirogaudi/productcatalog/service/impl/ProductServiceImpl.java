@@ -51,29 +51,29 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product create(@NonNull String name,
-                          @NonNull BigDecimal originalPrice,
-                          @NonNull Currency originalCurrency,
-                          @NonNull Set<Long> categoryIds) {
+    public ProductResponse create(@NonNull String name,
+                                  @NonNull BigDecimal originalPrice,
+                                  @NonNull Currency originalCurrency,
+                                  @NonNull Set<Long> categoryIds) {
         Assert.isTrue(originalPrice.signum() > 0, "Price must be positive");
 
         Product product = new Product();
 
-        return save(
+        return productMapper.mapToProductResponse(save(
             product,
             name,
             originalPrice, originalCurrency,
             categoryIds
-        );
+        ));
     }
 
     @Override
     @Transactional
-    public Product update(@NonNull Long id,
-                          @NonNull String name,
-                          @NonNull BigDecimal originalPrice,
-                          @NonNull Currency originalCurrency,
-                          @NonNull Set<Long> categoryIds) {
+    public ProductResponse update(@NonNull Long id,
+                                  @NonNull String name,
+                                  @NonNull BigDecimal originalPrice,
+                                  @NonNull Currency originalCurrency,
+                                  @NonNull Set<Long> categoryIds) {
         Assert.isTrue(originalPrice.signum() > 0, "Price must be positive");
 
         Product product = findByIdWithCategories(id);
@@ -81,12 +81,12 @@ public class ProductServiceImpl implements ProductService {
         Assert.state(product != null, String.format(
             "Product with id '%d' not found", id));
 
-        return save(
+        return productMapper.mapToProductResponse(save(
             product,
             name,
             originalPrice, originalCurrency,
             categoryIds
-        );
+        ));
     }
 
     private Product save(Product product,

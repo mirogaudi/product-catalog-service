@@ -125,14 +125,17 @@ class ProductServiceImplTest {
         BigDecimal originalPrice = TEN;
         when(currencyExchangeService.convert(originalPrice, USD, EUR)).thenReturn(ONE);
 
-        Product expectedProduct = product(1L);
+        Product expectedProduct = product(1L, "name", category(categoryId));
+        ProductResponse expectedResponse = productResponse(expectedProduct);
         when(productRepository.save(any(Product.class))).thenReturn(expectedProduct);
+        when(productMapper.mapToProductResponse(expectedProduct)).thenReturn(expectedResponse);
 
-        Product createdProduct = sut.create("name", originalPrice, USD, categoryIds);
-        assertEquals(expectedProduct, createdProduct);
+        ProductResponse createdProduct = sut.create("name", originalPrice, USD, categoryIds);
+        assertEquals(expectedResponse, createdProduct);
 
         verify(currencyExchangeService).convert(originalPrice, USD, EUR);
         verify(productRepository).save(any(Product.class));
+        verify(productMapper).mapToProductResponse(expectedProduct);
     }
 
     @Test
@@ -231,14 +234,17 @@ class ProductServiceImplTest {
         BigDecimal originalPrice = TEN;
         when(currencyExchangeService.convert(originalPrice, EUR, EUR)).thenReturn(TEN);
 
-        Product expectedProduct = product(id);
+        Product expectedProduct = product(id, "name", category(categoryId));
+        ProductResponse expectedResponse = productResponse(expectedProduct);
         when(productRepository.save(any(Product.class))).thenReturn(expectedProduct);
+        when(productMapper.mapToProductResponse(expectedProduct)).thenReturn(expectedResponse);
 
-        Product updatedProduct = sut.update(id, "name", originalPrice, EUR, categoryIds);
-        assertEquals(expectedProduct, updatedProduct);
+        ProductResponse updatedProduct = sut.update(id, "name", originalPrice, EUR, categoryIds);
+        assertEquals(expectedResponse, updatedProduct);
 
         verify(currencyExchangeService).convert(originalPrice, EUR, EUR);
         verify(productRepository).save(any(Product.class));
+        verify(productMapper).mapToProductResponse(expectedProduct);
     }
 
     @Test
