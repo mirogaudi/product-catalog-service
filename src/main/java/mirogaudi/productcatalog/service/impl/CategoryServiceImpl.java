@@ -47,24 +47,24 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
-    public Category create(@NonNull String name,
-                           Long parentId) {
+    public CategoryResponse create(@NonNull String name,
+                                   Long parentId) {
         Category category = new Category();
 
-        return save(category, name, parentId);
+        return categoryMapper.mapToCategoryResponse(save(category, name, parentId));
     }
 
     @Override
     @Transactional
-    public Category update(@NonNull Long id,
-                           @NonNull String name,
-                           Long parentId) {
+    public CategoryResponse update(@NonNull Long id,
+                                   @NonNull String name,
+                                   Long parentId) {
         Category category = categoryRepository.findById(id).orElse(null);
 
         Assert.state(category != null, String.format(
             "Category with id '%d' not found", id));
 
-        return save(category, name, parentId);
+        return categoryMapper.mapToCategoryResponse(save(category, name, parentId));
     }
 
     private Category save(Category category,

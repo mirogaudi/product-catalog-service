@@ -39,10 +39,10 @@ public interface CategoryService {
      *
      * @param name     category name
      * @param parentId parent category id, can be null
-     * @return created category
+     * @return created category response DTO
      */
-    Category create(String name,
-                    Long parentId);
+    CategoryResponse create(String name,
+                            Long parentId);
 
     /**
      * Updates a category.
@@ -50,10 +50,10 @@ public interface CategoryService {
      * @param id       category id
      * @param name     category name
      * @param parentId parent category id, can be null
-     * @return updated category
+     * @return updated category response DTO
      */
-    Category update(Long id, String name,
-                    Long parentId);
+    CategoryResponse update(Long id, String name,
+                            Long parentId);
 
     /**
      * Deletes a category.

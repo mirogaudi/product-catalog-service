@@ -152,24 +152,30 @@ class CategoryServiceImplTest {
         Category parentCategory = category(parentId);
         when(categoryRepository.findById(parentId)).thenReturn(Optional.of(parentCategory));
 
-        Category expectedCategory = category(2L);
+        Category expectedCategory = category(2L, "name", parentCategory);
+        CategoryResponse expectedResponse = categoryResponse(expectedCategory);
         when(categoryRepository.save(any(Category.class))).thenReturn(expectedCategory);
+        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedResponse);
 
-        Category createdCategory = sut.create("name", parentId);
-        assertEquals(expectedCategory, createdCategory);
+        CategoryResponse createdCategory = sut.create("name", parentId);
+        assertEquals(expectedResponse, createdCategory);
 
         verify(categoryRepository).save(any(Category.class));
+        verify(categoryMapper).mapToCategoryResponse(expectedCategory);
     }
 
     @Test
     void create_null_parentId() {
-        Category expectedCategory = category(1L);
+        Category expectedCategory = category(1L, "name", null);
+        CategoryResponse expectedResponse = categoryResponse(expectedCategory);
         when(categoryRepository.save(any(Category.class))).thenReturn(expectedCategory);
+        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedResponse);
 
-        Category createdCategory = sut.create("name", null);
-        assertEquals(expectedCategory, createdCategory);
+        CategoryResponse createdCategory = sut.create("name", null);
+        assertEquals(expectedResponse, createdCategory);
 
         verify(categoryRepository).save(any(Category.class));
+        verify(categoryMapper).mapToCategoryResponse(expectedCategory);
     }
 
     @ParameterizedTest
@@ -200,13 +206,16 @@ class CategoryServiceImplTest {
         Category parentCategory = category(parentId);
         when(categoryRepository.findById(parentId)).thenReturn(Optional.of(parentCategory));
 
-        Category expectedCategory = category(id);
+        Category expectedCategory = category(id, "name", parentCategory);
+        CategoryResponse expectedResponse = categoryResponse(expectedCategory);
         when(categoryRepository.save(any(Category.class))).thenReturn(expectedCategory);
+        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedResponse);
 
-        Category updatedCategory = sut.update(id, "name", parentId);
-        assertEquals(expectedCategory, updatedCategory);
+        CategoryResponse updatedCategory = sut.update(id, "name", parentId);
+        assertEquals(expectedResponse, updatedCategory);
 
         verify(categoryRepository).save(any(Category.class));
+        verify(categoryMapper).mapToCategoryResponse(expectedCategory);
     }
 
     @ParameterizedTest

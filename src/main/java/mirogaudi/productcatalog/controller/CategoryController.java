@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.service.CategoryService;
 import org.springframework.http.ResponseEntity;
@@ -50,26 +49,26 @@ public class CategoryController {
     }
 
     @PostMapping
-    public ResponseEntity<Category> createCategory(
+    public ResponseEntity<CategoryResponse> createCategory(
         @Parameter(description = "Category name")
         @RequestParam @Size(min = 3, max = 128) String name,
 
         @Parameter(description = "Parent category ID")
         @RequestParam(required = false) Long parentId
     ) {
-        Category createdCategory = categoryService.create(name, parentId);
+        CategoryResponse createdCategory = categoryService.create(name, parentId);
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(createdCategory.getId())
+            .buildAndExpand(createdCategory.id())
             .toUri();
 
         return ResponseEntity.created(location).body(createdCategory);
     }
 
     @PutMapping(value = "/{id}")
-    public ResponseEntity<Category> updateCategory(
+    public ResponseEntity<CategoryResponse> updateCategory(
         @Parameter(description = "Category ID")
         @PathVariable Long id,
 
@@ -79,7 +78,9 @@ public class CategoryController {
         @Parameter(description = "Parent category ID")
         @RequestParam(required = false) Long parentId
     ) {
-        return ResponseEntity.ok(categoryService.update(id, name, parentId));
+        CategoryResponse updatedCategory = categoryService.update(id, name, parentId);
+
+        return ResponseEntity.ok(updatedCategory);
     }
 
     @DeleteMapping(value = "/{id}")
