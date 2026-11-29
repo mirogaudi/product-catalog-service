@@ -69,7 +69,11 @@ class ProductControllerIntegrationTest {
             .body("originalCurrency", equalTo("USD"))
             .body("price.toString()", equalTo("1786.89"))
             .body("currency", equalTo("EUR"))
-            .body("categoryIds", hasItems(2, 4));
+            .body("categories*.id", hasItems(2, 4))
+            .body("categories.find { it.id == 2 }.name", equalTo("Portable computers"))
+            .body("categories.find { it.id == 2 }.parentId", equalTo(1))
+            .body("categories.find { it.id == 4 }.name", equalTo("Apple"))
+            .body("categories.find { it.id == 4 }.parentId", equalTo(null));
     }
 
     @Test
