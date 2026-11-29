@@ -18,6 +18,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.Optional;
 
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
@@ -90,7 +92,7 @@ class CategoryControllerTest {
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
             .andExpect(content().json("""
-                {"id":2,"name":"category","parentId":1},
+                {"id":2,"name":"category","parentId":1}
                 """));
 
         verify(categoryService).find(category.getId());
@@ -194,22 +196,6 @@ class CategoryControllerTest {
             .andExpect(status().isOk());
 
         verify(categoryService).delete(categoryId);
-    }
-
-    static Category category(Long id, String name, Category parent) {
-        return Category.builder()
-            .id(id)
-            .name(name)
-            .parent(parent)
-            .build();
-    }
-
-    private static CategoryResponse categoryResponse(Category category) {
-        return new CategoryResponse(
-            category.getId(),
-            category.getName(),
-            category.getParentId()
-        );
     }
 
 }

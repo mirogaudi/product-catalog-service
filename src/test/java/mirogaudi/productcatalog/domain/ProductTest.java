@@ -19,9 +19,7 @@ class ProductTest {
 
     @Test
     void product_should_have_categories() {
-        Product product = Product.builder()
-            .categories(List.of())
-            .build();
+        Product product = Product.builder().categories(List.of()).build();
 
         try (ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory()) {
             assertTrue(validatorFactory.getValidator().validate(product).stream()
@@ -35,9 +33,7 @@ class ProductTest {
         Category category1 = Category.builder().parent(parentCategory).build();
         Category category2 = Category.builder().parent(category1).build();
 
-        Product product = Product.builder()
-            .categories(List.of(parentCategory, category1, category2))
-            .build();
+        Product product = Product.builder().categories(List.of(parentCategory, category1, category2)).build();
 
         try (ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory()) {
             assertFalse(validatorFactory.getValidator().validate(product).stream()

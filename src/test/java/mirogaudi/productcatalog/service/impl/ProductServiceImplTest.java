@@ -1,6 +1,5 @@
 package mirogaudi.productcatalog.service.impl;
 
-import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
 import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.mapper.ProductMapper;
@@ -28,6 +27,9 @@ import static java.math.BigDecimal.ONE;
 import static java.math.BigDecimal.TEN;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
 import static mirogaudi.productcatalog.testhelper.Currencies.USD;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.product;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.productResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -370,30 +372,6 @@ class ProductServiceImplTest {
             () -> sut.delete(id));
 
         verify(productRepository, never()).save(any(Product.class));
-    }
-
-    private static Category category(Long id) {
-        return Category.builder()
-            .id(id)
-            .build();
-    }
-
-    private static Product product(Long id) {
-        return Product.builder()
-            .id(id)
-            .build();
-    }
-
-    private static ProductResponse productResponse(Product product) {
-        return new ProductResponse(
-            product.getId(),
-            product.getName(),
-            product.getPrice(),
-            product.getCurrency(),
-            product.getOriginalPrice(),
-            product.getOriginalCurrency(),
-            List.of()
-        );
     }
 
 }

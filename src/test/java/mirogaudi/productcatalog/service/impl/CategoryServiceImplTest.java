@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -45,9 +47,9 @@ class CategoryServiceImplTest {
 
     @Test
     void findAll() {
-        Category parentCategory = Category.builder().id(1L).name("Computers").build();
-        Category category1 = Category.builder().id(2L).name("Portable computers").parent(parentCategory).build();
-        Category category2 = Category.builder().id(3L).name("Apple").build();
+        Category parentCategory = category(1L, "Computers", null);
+        Category category1 = category(2L, "Portable computers", parentCategory);
+        Category category2 = category(3L, "Apple", null);
 
         CategoryResponse categoryResponse1 = categoryResponse(category1);
         CategoryResponse categoryResponse2 = categoryResponse(category2);
@@ -312,20 +314,6 @@ class CategoryServiceImplTest {
             () -> sut.delete(id));
 
         verify(categoryRepository, never()).deleteById(any(Long.class));
-    }
-
-    private static Category category(Long id) {
-        return Category.builder()
-            .id(id)
-            .build();
-    }
-
-    private static CategoryResponse categoryResponse(Category category) {
-        return new CategoryResponse(
-            category.getId(),
-            category.getName(),
-            category.getParentId()
-        );
     }
 
 }

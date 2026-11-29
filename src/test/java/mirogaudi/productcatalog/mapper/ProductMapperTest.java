@@ -17,6 +17,8 @@ import java.util.List;
 
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
 import static mirogaudi.productcatalog.testhelper.Currencies.USD;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -43,9 +45,9 @@ class ProductMapperTest {
 
     @Test
     void mapToProductResponse_mapsProductFieldsAndCategories() {
-        Category parentCategory = Category.builder().id(1L).name("Computers").build();
-        Category category1 = Category.builder().id(2L).name("Portable computers").parent(parentCategory).build();
-        Category category2 = Category.builder().id(3L).name("Apple").build();
+        Category parentCategory = category(1L, "Computers", null);
+        Category category1 = category(2L, "Portable computers", parentCategory);
+        Category category2 = category(3L, "Apple", null);
 
         Product product = Product.builder()
             .id(1L)
@@ -78,14 +80,6 @@ class ProductMapperTest {
         assertEquals(List.of(categoryResponse1, categoryResponse2), categoryResponses);
 
         verify(categoryMapper, times(2)).mapToCategoryResponse(any(Category.class));
-    }
-
-    private static CategoryResponse categoryResponse(Category category) {
-        return new CategoryResponse(
-            category.getId(),
-            category.getName(),
-            category.getParentId()
-        );
     }
 
 }
