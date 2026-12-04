@@ -1,8 +1,8 @@
 package mirogaudi.productcatalog.controller;
 
 import mirogaudi.productcatalog.connector.ConnectorRuntimeException;
-import mirogaudi.productcatalog.domain.Category;
-import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.CategoryResponse;
+import mirogaudi.productcatalog.dto.ProductRequest;
 import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.service.ProductService;
 import org.junit.jupiter.api.AfterEach;
@@ -11,25 +11,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
-import static java.math.BigDecimal.TEN;
+import static java.math.BigDecimal.ONE;
+import static java.math.BigDecimal.TWO;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
-import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
-import static mirogaudi.productcatalog.testhelper.TestDataFactory.product;
+import static mirogaudi.productcatalog.testhelper.Currencies.USD;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.productResponse;
-import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anySet;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -60,14 +57,11 @@ class ProductControllerTest {
 
     @Test
     void getProducts() throws Exception {
-        Category parentCategory = category(1L, "parentCategory", null);
-        Category category = category(2L, "category", parentCategory);
+        CategoryResponse categoryResponse1 = categoryResponse(1L, "category1", null);
+        CategoryResponse categoryResponse2 = categoryResponse(2L, "category2", 1L);
 
-        Product product1 = product(3L, "product1", parentCategory);
-        Product product2 = product(4L, "product2", category);
-
-        ProductResponse productResponse1 = productResponse(product1);
-        ProductResponse productResponse2 = productResponse(product2);
+        ProductResponse productResponse1 = productResponse(3L, "product1", ONE, EUR, TWO, USD, List.of(categoryResponse1));
+        ProductResponse productResponse2 = productResponse(4L, "product2", ONE, EUR, TWO, USD, List.of(categoryResponse2));
 
         given(productService.findAll()).willReturn(List.of(productResponse1, productResponse2));
 
@@ -77,60 +71,77 @@ class ProductControllerTest {
             .andExpect(jsonPath("$", hasSize(2)))
             .andExpect(content().json("""
                 [
-                    {
-                        "id":3,
-                        "name":"product1",
-                        "price":1,
-                        "currency":"EUR",
-                        "originalPrice":2,
-                        "originalCurrency":"USD",
-                        "categories":[{"id":1,"name":"parentCategory","parentId":null}]
-                    },
-                    {
-                        "id":4,
-                        "name":"product2",
-                        "price":1,
-                        "currency":"EUR",
-                        "originalPrice":2,
-                        "originalCurrency":"USD",
-                        "categories":[{"id":2,"name":"category","parentId":1}]
-                    }
-                ]
-                """));
+                   {
+                     "id": 3,
+                     "name": "product1",
+                     "price": 1,
+                     "currency": "EUR",
+                     "originalPrice": 2,
+                     "originalCurrency": "USD",
+                     "categories": [
+                       {
+                         "id": 1,
+                         "name": "category1",
+                         "parentId": null
+                       }
+                     ]
+                   },
+                   {
+                     "id": 4,
+                     "name": "product2",
+                     "price": 1,
+                     "currency": "EUR",
+                     "originalPrice": 2,
+                     "originalCurrency": "USD",
+                     "categories": [
+                       {
+                         "id": 2,
+                         "name": "category2",
+                         "parentId": 1
+                       }
+                     ]
+                   }
+                 ]
+                """, JsonCompareMode.STRICT));
 
         verify(productService).findAll();
     }
 
     @Test
     void getProduct_ok() throws Exception {
-        Category parentCategory = category(1L, "parentCategory", null);
-        Category category = category(2L, "category", parentCategory);
-        Product product = product(3L, "product", category);
-        ProductResponse productResponse = productResponse(product);
+        Long id = 3L;
 
-        given(productService.find(product.getId())).willReturn(Optional.of(productResponse));
+        CategoryResponse categoryResponse = categoryResponse(2L, "category", 1L);
+        ProductResponse productResponse = productResponse(id, "product", ONE, EUR, TWO, USD, List.of(categoryResponse));
+        given(productService.find(id)).willReturn(Optional.of(productResponse));
 
-        mockMvc.perform(get(API_PRODUCTS + "/" + product.getId())
+        mockMvc.perform(get(API_PRODUCTS + "/" + id)
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
             .andExpect(content().json("""
                 {
-                         "id":3,
-                         "name":"product",
-                         "price":1,
-                         "currency":"EUR",
-                         "originalPrice":2,
-                         "originalCurrency":"USD",
-                         "categories":[{"id":2,"name":"category","parentId":1}]
-                     }
-                """));
+                  "id": 3,
+                  "name": "product",
+                  "price": 1,
+                  "currency": "EUR",
+                  "originalPrice": 2,
+                  "originalCurrency": "USD",
+                  "categories": [
+                    {
+                      "id": 2,
+                      "name": "category",
+                      "parentId": 1
+                    }
+                  ]
+                }
+                """, JsonCompareMode.STRICT));
 
-        verify(productService).find(product.getId());
+        verify(productService).find(id);
     }
 
     @Test
     void getProduct_notFound() throws Exception {
-        var nonExistingProductId = -123L;
+        Long nonExistingProductId = -123L;
 
         given(productService.find(nonExistingProductId)).willReturn(Optional.empty());
 
@@ -143,173 +154,196 @@ class ProductControllerTest {
 
     @Test
     void createProduct() throws Exception {
-        Category category1 = category(2L);
-        Category category2 = category(3L);
-        Set<Long> categoryIds = Set.of(category1.getId(), category2.getId());
-        Product product = product(1L, "product", category1, category2);
-        ProductResponse productResponse = productResponse(product);
-
-        given(productService.create(
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
-        )).willReturn(productResponse);
+        List<CategoryResponse> categories = List.of(
+            categoryResponse(1L, "category1", null),
+            categoryResponse(2L, "category2", 1L)
+        );
+        ProductResponse productResponse = productResponse(2L, "product", ONE, EUR, TWO, USD, categories);
+        given(productService.create(any(ProductRequest.class))).willReturn(productResponse);
 
         mockMvc.perform(post(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", product.getName())
-                .param("originalPrice", product.getOriginalPrice().toString())
-                .param("originalCurrency", product.getOriginalCurrency())
-                .param("categoryId", category1.getId().toString(), category2.getId().toString()))
+                .content("""
+                    {
+                       "name": "product",
+                       "originalPrice": 2,
+                       "originalCurrency": "USD",
+                       "categoryIds": [
+                         1,
+                         2
+                       ]
+                    }
+                    """))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.id", is(product.getId().intValue())))
-            .andExpect(jsonPath("$.name", is(product.getName())))
-            .andExpect(jsonPath("$.categories", hasSize(2)))
-            .andExpect(jsonPath("$.categories[*].id", hasItems(category1.getId().intValue(), category2.getId().intValue())));
+            // TODO round and format output prices
+            .andExpect(content().json("""
+                {
+                  "id": 2,
+                  "name": "product",
+                  "price": 1,
+                  "currency": "EUR",
+                  "originalPrice": 2,
+                  "originalCurrency": "USD",
+                  "categories": [
+                    {
+                      "id": 1,
+                      "name": "category1",
+                      "parentId": null
+                    },
+                    {
+                      "id": 2,
+                      "name": "category2",
+                      "parentId": 1
+                    }
+                  ]
+                }
+                """, JsonCompareMode.STRICT));
 
-        verify(productService).create(
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
-        );
+        verify(productService).create(any(ProductRequest.class));
     }
 
     @Test
     void createProduct_name_too_short() throws Exception {
-        String tooShortName = "ab";
-
         mockMvc.perform(post(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", tooShortName)
-                .param("originalPrice", TEN.toString())
-                .param("originalCurrency", EUR.getCurrencyCode())
-                .param("categoryId", "1"))
+                .content("""
+                    {
+                      "name": "ab",
+                      "originalPrice": 2,
+                      "originalCurrency": "USD",
+                      "categoryIds": [
+                        1,
+                        2
+                      ]
+                    }
+                    """))
             .andExpect(status().isBadRequest());
 
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
+        verify(productService, never()).create(any(ProductRequest.class));
     }
 
-    // TODO check by create for invalid original price, original currency, empty categoryIds
+    // TODO add tests checking other ProductRequest validations
 
     @Test
     void createProduct_badGateway() throws Exception {
-        Category category = category(2L);
-        Set<Long> categoryIds = Set.of(category.getId());
-        Product product = product(1L, "product", category);
-
-        given(productService.create(
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
-        )).willThrow(ConnectorRuntimeException.class);
+        given(productService.create(any(ProductRequest.class))).willThrow(ConnectorRuntimeException.class);
 
         mockMvc.perform(post(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", product.getName())
-                .param("originalPrice", product.getOriginalPrice().toString())
-                .param("originalCurrency", product.getOriginalCurrency())
-                .param("categoryId", category.getId().toString()))
+                .content("""
+                    {
+                       "name": "product",
+                       "originalPrice": 2,
+                       "originalCurrency": "USD",
+                       "categoryIds": [
+                         1,
+                         2
+                       ]
+                    }
+                    """))
             .andExpect(status().isBadGateway());
 
-        verify(productService).create(
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
-        );
+        verify(productService).create(any(ProductRequest.class));
     }
 
     @Test
     void createProduct_internalServerError() throws Exception {
-        Category category = category(2L);
-        Set<Long> categoryIds = Set.of(category.getId());
-        Product product = product(1L, "product", category);
-
-        given(productService.create(
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
-        )).willThrow(RuntimeException.class);
+        given(productService.create(any(ProductRequest.class))).willThrow(RuntimeException.class);
 
         mockMvc.perform(post(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", product.getName())
-                .param("originalPrice", product.getOriginalPrice().toString())
-                .param("originalCurrency", product.getOriginalCurrency())
-                .param("categoryId", category.getId().toString()))
+                .content("""
+                    {
+                       "name": "product",
+                       "originalPrice": 2,
+                       "originalCurrency": "USD",
+                       "categoryIds": [
+                         1,
+                         2
+                       ]
+                    }
+                    """))
             .andExpect(status().isInternalServerError());
 
-        verify(productService).create(
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
-        );
+        verify(productService).create(any(ProductRequest.class));
     }
 
     @Test
     void updateProduct() throws Exception {
-        Category category1 = category(2L);
-        Category category2 = category(3L);
-        Set<Long> categoryIds = Set.of(category1.getId(), category2.getId());
-        Product product = product(2L, "updated product", category1, category2);
-        ProductResponse productResponse = productResponse(product);
-
-        given(productService.update(
-            product.getId(),
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
-        )).willReturn(productResponse);
-
-        mockMvc.perform(put(API_PRODUCTS + "/" + product.getId())
-                .contentType(MediaType.APPLICATION_JSON)
-                .param("name", product.getName())
-                .param("originalPrice", product.getOriginalPrice().toString())
-                .param("originalCurrency", product.getOriginalCurrency())
-                .param("categoryId", category1.getId().toString(), category2.getId().toString()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id", is(product.getId().intValue())))
-            .andExpect(jsonPath("$.name", is(product.getName())))
-            .andExpect(jsonPath("$.categories", hasSize(2)))
-            .andExpect(jsonPath("$.categories[*].id", hasItems(category1.getId().intValue(), category2.getId().intValue())));
-
-        verify(productService).update(
-            product.getId(),
-            product.getName(),
-            product.getOriginalPrice(),
-            Currency.getInstance(product.getOriginalCurrency()),
-            categoryIds
+        Long id = 2L;
+        List<CategoryResponse> categories = List.of(
+            categoryResponse(1L, "category1", null),
+            categoryResponse(2L, "category2", 1L)
         );
+        ProductResponse productResponse = productResponse(id, "product", ONE, EUR, TWO, USD, categories);
+        given(productService.update(eq(id), any(ProductRequest.class))).willReturn(productResponse);
+
+        mockMvc.perform(put(API_PRODUCTS + "/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                       "name": "product",
+                       "originalPrice": 2,
+                       "originalCurrency": "USD",
+                       "categoryIds": [
+                         1,
+                         2
+                       ]
+                    }
+                    """))
+            .andExpect(status().isOk())
+            // TODO round and format output prices
+            .andExpect(content().json("""
+                {
+                  "id": 2,
+                  "name": "product",
+                  "price": 1,
+                  "currency": "EUR",
+                  "originalPrice": 2,
+                  "originalCurrency": "USD",
+                  "categories": [
+                    {
+                      "id": 1,
+                      "name": "category1",
+                      "parentId": null
+                    },
+                    {
+                      "id": 2,
+                      "name": "category2",
+                      "parentId": 1
+                    }
+                  ]
+                }
+                """, JsonCompareMode.STRICT));
+
+        verify(productService).update(eq(id), any(ProductRequest.class));
     }
 
     @Test
     void updateProduct_name_too_short() throws Exception {
-        String tooShortName = "ab";
-
         mockMvc.perform(put(API_PRODUCTS + "/1")
                 .contentType(MediaType.APPLICATION_JSON)
-                .param("name", tooShortName)
-                .param("originalPrice", TEN.toString())
-                .param("originalCurrency", EUR.getCurrencyCode())
-                .param("categoryId", "1"))
+                .content("""
+                    {
+                      "name": "ab",
+                      "originalPrice": 2,
+                      "originalCurrency": "USD",
+                      "categoryIds": [
+                        1,
+                        2
+                      ]
+                    }
+                    """))
             .andExpect(status().isBadRequest());
 
-        verify(productService, never())
-            .create(anyString(), any(BigDecimal.class), any(Currency.class), anySet());
+        verify(productService, never()).update(anyLong(), any(ProductRequest.class));
     }
 
-    // TODO check by update for invalid original price, original currency, empty categoryIds
+    // TODO add tests checking other ProductRequest validations
 
     @Test
     void deleteProduct() throws Exception {
-        var productId = 1L;
+        Long productId = 1L;
 
         mockMvc.perform(delete(API_PRODUCTS + "/" + productId)
                 .contentType(MediaType.APPLICATION_JSON))

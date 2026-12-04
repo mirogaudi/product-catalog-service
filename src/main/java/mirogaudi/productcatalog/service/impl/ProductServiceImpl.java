@@ -4,6 +4,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.ProductRequest;
 import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.mapper.ProductMapper;
 import mirogaudi.productcatalog.repository.ProductRepository;
@@ -13,6 +14,7 @@ import mirogaudi.productcatalog.service.ProductService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
+import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -22,15 +24,18 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 @Service
-@RequiredArgsConstructor
+@Validated
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
 
-    private final Supplier<Currency> baseCurrency;
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
-    private final CategoryService categoryService;
+
+    private final Supplier<Currency> baseCurrency;
     private final CurrencyExchangeService currencyExchangeService;
+
+    private final CategoryService categoryService;
 
     @Override
     public List<ProductResponse> findAll() {
@@ -45,73 +50,50 @@ public class ProductServiceImpl implements ProductService {
             .map(productMapper::mapToProductResponse);
     }
 
-    private Product findByIdWithCategories(@NonNull Long id) {
-        return productRepository.findByIdWithCategories(id).orElse(null);
-    }
-
     @Override
     @Transactional
-    public ProductResponse create(@NonNull String name,
-                                  @NonNull BigDecimal originalPrice,
-                                  @NonNull Currency originalCurrency,
-                                  @NonNull Set<Long> categoryIds) {
-        Assert.isTrue(originalPrice.signum() > 0, "Price must be positive");
-
-        Product product = new Product();
-
-        return productMapper.mapToProductResponse(save(
-            product,
-            name,
-            originalPrice, originalCurrency,
-            categoryIds
-        ));
+    public ProductResponse create(@NonNull ProductRequest productRequest) {
+        return productMapper.mapToProductResponse(
+            save(new Product(), productRequest)
+        );
     }
 
     @Override
     @Transactional
     public ProductResponse update(@NonNull Long id,
-                                  @NonNull String name,
-                                  @NonNull BigDecimal originalPrice,
-                                  @NonNull Currency originalCurrency,
-                                  @NonNull Set<Long> categoryIds) {
-        Assert.isTrue(originalPrice.signum() > 0, "Price must be positive");
+                                  @NonNull ProductRequest productRequest) {
+        Optional<Product> productOptional = productRepository.findByIdWithCategories(id);
 
-        Product product = findByIdWithCategories(id);
-
-        Assert.state(product != null, String.format(
+        Assert.state(productOptional.isPresent(), String.format(
             "Product with id '%d' not found", id));
 
         return productMapper.mapToProductResponse(save(
-            product,
-            name,
-            originalPrice, originalCurrency,
-            categoryIds
+            productOptional.get(), productRequest
         ));
     }
 
     private Product save(Product product,
-                         String name,
-                         BigDecimal originalPrice,
-                         Currency originalCurrency,
-                         Set<Long> categoryIds) {
-        product.setName(name);
-
-        Assert.isTrue(!categoryIds.isEmpty(), "At least one category id is required");
-
-        product.setCategories(findCategories(categoryIds));
-
-        product.setOriginalPrice(originalPrice);
-        product.setOriginalCurrency(originalCurrency.getCurrencyCode());
+                         ProductRequest productRequest) {
+        List<Category> categories = findCategories(productRequest.categoryIds());
 
         Currency currency = baseCurrency.get();
+        BigDecimal price = currencyExchangeService.convert(
+            productRequest.originalPrice(),
+            Currency.getInstance(productRequest.originalCurrency()),
+            currency
+        );
 
-        BigDecimal price = currencyExchangeService.convert(originalPrice, originalCurrency, currency);
         Assert.state(price != null, String.format(
             "Failed to convert original price '%s' from '%s' to '%s'",
-            originalPrice, originalCurrency, currency));
+            productRequest.originalPrice(), productRequest.originalCurrency(), currency));
 
+        // TODO use mapper
+        product.setName(productRequest.name());
         product.setPrice(price);
         product.setCurrency(currency.getCurrencyCode());
+        product.setOriginalPrice(productRequest.originalPrice());
+        product.setOriginalCurrency(productRequest.originalCurrency());
+        product.setCategories(categories);
 
         return productRepository.save(product);
     }

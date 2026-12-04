@@ -82,7 +82,10 @@ class CategoryControllerIntegrationTest {
         given()
             .contentType("application/json")
             .body("""
-                {"name":"Laptops","parentId":1}
+                {
+                  "name": "Laptops",
+                  "parentId": 1
+                }
                 """)
             .when()
             .post(API_CATEGORIES)
@@ -97,7 +100,9 @@ class CategoryControllerIntegrationTest {
         given()
             .contentType("application/json")
             .body("""
-                {"name":"ab"}
+                {
+                  "name": "ab"
+                }
                 """)
             .when()
             .post(API_CATEGORIES)
@@ -110,7 +115,9 @@ class CategoryControllerIntegrationTest {
         given()
             .contentType("application/json")
             .body("""
-                {"name":"Computers"}
+                {
+                  "name": "Computers"
+                }
                 """)
             .when()
             .post(API_CATEGORIES)
@@ -123,7 +130,10 @@ class CategoryControllerIntegrationTest {
         given()
             .contentType("application/json")
             .body("""
-                {"name":"Tablets1","parentId":1}
+                {
+                  "name": "Tablets1",
+                  "parentId": 1
+                }
                 """)
             .when()
             .put(API_CATEGORIES + "/3")
@@ -139,7 +149,10 @@ class CategoryControllerIntegrationTest {
         given()
             .contentType("application/json")
             .body("""
-                {"name":"Tablets2","parentId":null}
+                {
+                  "name": "Tablets2",
+                  "parentId": null
+                }
                 """)
             .when()
             .put(API_CATEGORIES + "/3")
@@ -155,7 +168,9 @@ class CategoryControllerIntegrationTest {
         given()
             .contentType("application/json")
             .body("""
-                {"name":"ab"}
+                {
+                  "name": "ab"
+                }
                 """)
             .when()
             .put(API_CATEGORIES + "/1")
@@ -170,7 +185,9 @@ class CategoryControllerIntegrationTest {
         given()
             .contentType("application/json")
             .body("""
-                {"name":"Nonexistent"}
+                {
+                  "name": "Nonexistent"
+                }
                 """)
             .when()
             .put(API_CATEGORIES + "/" + nonExistingCategoryId)
@@ -183,7 +200,9 @@ class CategoryControllerIntegrationTest {
         Response response = given()
             .contentType("application/json")
             .body("""
-                {"name":"Tmp Category"}
+                {
+                  "name": "Tmp Category"
+                }
                 """)
             .when()
             .post(API_CATEGORIES);

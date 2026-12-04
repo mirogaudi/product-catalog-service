@@ -19,9 +19,9 @@ import java.util.Optional;
 import java.util.Set;
 
 @Service
-@RequiredArgsConstructor
-@Transactional(readOnly = true)
 @Validated
+@Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
@@ -72,23 +72,30 @@ public class CategoryServiceImpl implements CategoryService {
 
     private Category save(Category category,
                           CategoryRequest categoryRequest) {
-        category.setName(categoryRequest.name());
-
         Long parentId = categoryRequest.parentId();
-        if (parentId == null) {
-            category.setParent(null);
-        } else {
+        Category parent = null;
+
+        if (parentId != null) {
             Assert.isTrue(!parentId.equals(category.getId()), String.format(
                 "Parent category id '%d' is invalid: category can not be a parent of itself", parentId));
 
-            Optional<Category> parentOptional = categoryRepository.findById(parentId);
-            Assert.state(parentOptional.isPresent(), String.format(
-                "Parent category with id '%d' not found", parentId));
-
-            category.setParent(parentOptional.get());
+            parent = findParent(parentId);
         }
 
+        // TODO use mapper
+        category.setName(categoryRequest.name());
+        category.setParent(parent);
+
         return categoryRepository.save(category);
+    }
+
+    private Category findParent(Long parentId) {
+        Optional<Category> parentOptional = categoryRepository.findById(parentId);
+
+        Assert.state(parentOptional.isPresent(), String.format(
+            "Parent category with id '%d' not found", parentId));
+
+        return parentOptional.get();
     }
 
     @Override

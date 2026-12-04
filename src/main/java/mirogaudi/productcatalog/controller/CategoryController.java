@@ -53,15 +53,15 @@ public class CategoryController {
     public ResponseEntity<CategoryResponse> createCategory(
         @Valid @RequestBody CategoryRequest categoryRequest
     ) {
-        CategoryResponse createdCategory = categoryService.create(categoryRequest);
+        CategoryResponse categoryResponse = categoryService.create(categoryRequest);
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(createdCategory.id())
+            .buildAndExpand(categoryResponse.id())
             .toUri();
 
-        return ResponseEntity.created(location).body(createdCategory);
+        return ResponseEntity.created(location).body(categoryResponse);
     }
 
     @PutMapping(value = "/{id}")
@@ -70,9 +70,9 @@ public class CategoryController {
         @PathVariable Long id,
         @Valid @RequestBody CategoryRequest categoryRequest
     ) {
-        CategoryResponse updatedCategory = categoryService.update(id, categoryRequest);
+        CategoryResponse categoryResponse = categoryService.update(id, categoryRequest);
 
-        return ResponseEntity.ok(updatedCategory);
+        return ResponseEntity.ok(categoryResponse);
     }
 
     @DeleteMapping(value = "/{id}")

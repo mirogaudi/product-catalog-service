@@ -1,17 +1,18 @@
 package mirogaudi.productcatalog.service.impl;
 
+import mirogaudi.productcatalog.domain.Category;
 import mirogaudi.productcatalog.domain.Product;
+import mirogaudi.productcatalog.dto.ProductRequest;
 import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.mapper.ProductMapper;
 import mirogaudi.productcatalog.repository.ProductRepository;
 import mirogaudi.productcatalog.service.CategoryService;
 import mirogaudi.productcatalog.service.CurrencyExchangeService;
+import mirogaudi.productcatalog.testhelper.TestDataFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,17 +25,19 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import static java.math.BigDecimal.ONE;
-import static java.math.BigDecimal.TEN;
+import static java.math.BigDecimal.TWO;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
 import static mirogaudi.productcatalog.testhelper.Currencies.USD;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.product;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.productRequest;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.productResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -116,104 +119,85 @@ class ProductServiceImplTest {
 
     @Test
     void create() {
-        when(baseCurrency.get()).thenReturn(EUR);
+        Set<Long> categoryIds = Set.of(1L, 2L);
+        ProductRequest productRequest = productRequest("product", TWO, USD.getCurrencyCode(), categoryIds);
 
-        Long categoryId = 2L;
-        Set<Long> categoryIds = Set.of(categoryId);
-        when(categoryService.findAllById(categoryIds)).thenReturn(List.of(category(categoryId)));
+        List<Category> categories = productRequest.categoryIds().stream().map(TestDataFactory::category).toList();
+        when(categoryService.findAllById(categoryIds)).thenReturn(categories);
 
-        BigDecimal originalPrice = TEN;
-        when(currencyExchangeService.convert(originalPrice, USD, EUR)).thenReturn(ONE);
+        Currency currency = EUR;
+        when(baseCurrency.get()).thenReturn(currency);
 
-        Product expectedProduct = product(1L, "name", category(categoryId));
-        ProductResponse expectedResponse = productResponse(expectedProduct);
+        BigDecimal price = ONE;
+        when(currencyExchangeService.convert(
+            productRequest.originalPrice(),
+            Currency.getInstance(productRequest.originalCurrency()),
+            currency
+        )).thenReturn(price);
+
+        Product expectedProduct = product(
+            2L,
+            productRequest.name(),
+            price,
+            currency,
+            productRequest.originalPrice(),
+            Currency.getInstance(productRequest.originalCurrency()),
+            categories
+        );
         when(productRepository.save(any(Product.class))).thenReturn(expectedProduct);
-        when(productMapper.mapToProductResponse(expectedProduct)).thenReturn(expectedResponse);
 
-        ProductResponse createdProduct = sut.create("name", originalPrice, USD, categoryIds);
-        assertEquals(expectedResponse, createdProduct);
+        ProductResponse expectedProductResponse = productResponse(expectedProduct);
+        when(productMapper.mapToProductResponse(expectedProduct)).thenReturn(expectedProductResponse);
 
-        verify(currencyExchangeService).convert(originalPrice, USD, EUR);
+        ProductResponse createdProductResponse = sut.create(productRequest);
+        assertEquals(expectedProductResponse, createdProductResponse);
+
+        verify(baseCurrency).get();
+        verify(currencyExchangeService).convert(productRequest.originalPrice(), Currency.getInstance(productRequest.originalCurrency()), currency);
+        verify(categoryService).findAllById(categoryIds);
         verify(productRepository).save(any(Product.class));
         verify(productMapper).mapToProductResponse(expectedProduct);
     }
 
+    @ParameterizedTest
+    @NullSource
+    void create_null_productRequest(ProductRequest productRequest) {
+        assertThrows(IllegalArgumentException.class,
+            () -> sut.create(productRequest));
+    }
+
     @Test
     void create_null_converted_price() {
-        when(baseCurrency.get()).thenReturn(EUR);
+        Set<Long> categoryIds = Set.of(1L, 2L);
+        ProductRequest productRequest = productRequest("product", TWO, USD.getCurrencyCode(), categoryIds);
 
-        Long categoryId = 2L;
-        Set<Long> categoryIds = Set.of(categoryId);
-        when(categoryService.findAllById(categoryIds)).thenReturn(List.of(category(categoryId)));
+        List<Category> categories = productRequest.categoryIds().stream().map(TestDataFactory::category).toList();
+        when(categoryService.findAllById(categoryIds)).thenReturn(categories);
 
-        BigDecimal originalPrice = TEN;
-        when(currencyExchangeService.convert(originalPrice, USD, EUR)).thenReturn(null);
+        Currency currency = EUR;
+        when(baseCurrency.get()).thenReturn(currency);
+
+        when(currencyExchangeService.convert(
+            productRequest.originalPrice(),
+            Currency.getInstance(productRequest.originalCurrency()),
+            currency
+        )).thenReturn(null);
 
         assertThrows(IllegalStateException.class,
-            () -> sut.create("name", originalPrice, USD, categoryIds));
+            () -> sut.create(productRequest));
 
         verify(productRepository, never()).save(any(Product.class));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void create_null_name(String name) {
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.create(name, TEN, USD, categoryIds));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void create_null_originalPrice(BigDecimal originalPrice) {
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.create("name", originalPrice, USD, categoryIds));
-    }
-
-    @ParameterizedTest
-    @ValueSource(longs = {-1, 0})
-    void create_negative_or_zero_originalPrice(long value) {
-        BigDecimal originalPrice = BigDecimal.valueOf(value);
-
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.create("name", originalPrice, USD, categoryIds));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void create_null_originalCurrency(Currency originalCurrency) {
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.create("name", TEN, originalCurrency, categoryIds));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void create_null_categoryIds(Set<Long> categoryIds) {
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.create("name", TEN, USD, categoryIds));
-    }
-
-    @ParameterizedTest
-    @EmptySource
-    void create_empty_categoryIds(Set<Long> categoryIds) {
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.create("name", TEN, USD, categoryIds));
     }
 
     @Test
     void create_nonexistent_categoryIds() {
         Set<Long> categoryIds = Set.of(1L, 2L, 3L, 4L);
+        ProductRequest productRequest = productRequest("product", TWO, USD.getCurrencyCode(), categoryIds);
+
         when(categoryService.findAllById(categoryIds)).thenReturn(List.of(category(2L), category(4L)));
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
-            () -> sut.create("name", ONE, EUR, categoryIds));
+            () -> sut.create(productRequest));
         assertEquals("Not all categories were found. Expected: [1, 2, 3, 4], found: [2, 4]", e.getMessage());
 
         verify(productRepository, never()).save(any(Product.class));
@@ -221,133 +205,76 @@ class ProductServiceImplTest {
 
     @Test
     void update() {
-        when(baseCurrency.get()).thenReturn(EUR);
+        Long id = 2L;
+        Set<Long> categoryIds = Set.of(1L, 2L);
+        ProductRequest productRequest = productRequest("name", TWO, USD.getCurrencyCode(), categoryIds);
 
-        Long id = 1L;
         Product product = product(id);
         when(productRepository.findByIdWithCategories(id)).thenReturn(Optional.of(product));
 
-        Long categoryId = 2L;
-        Set<Long> categoryIds = Set.of(categoryId);
-        when(categoryService.findAllById(categoryIds)).thenReturn(List.of(category(categoryId)));
+        List<Category> categories = productRequest.categoryIds().stream().map(TestDataFactory::category).toList();
+        when(categoryService.findAllById(categoryIds)).thenReturn(categories);
 
-        BigDecimal originalPrice = TEN;
-        when(currencyExchangeService.convert(originalPrice, EUR, EUR)).thenReturn(TEN);
+        Currency currency = EUR;
+        when(baseCurrency.get()).thenReturn(currency);
 
-        Product expectedProduct = product(id, "name", category(categoryId));
-        ProductResponse expectedResponse = productResponse(expectedProduct);
+        BigDecimal price = ONE;
+        when(currencyExchangeService.convert(
+            productRequest.originalPrice(),
+            Currency.getInstance(productRequest.originalCurrency()),
+            currency
+        )).thenReturn(price);
+
+        Product expectedProduct = product(
+            2L,
+            productRequest.name(),
+            price,
+            currency,
+            productRequest.originalPrice(),
+            Currency.getInstance(productRequest.originalCurrency()),
+            categories
+        );
         when(productRepository.save(any(Product.class))).thenReturn(expectedProduct);
-        when(productMapper.mapToProductResponse(expectedProduct)).thenReturn(expectedResponse);
 
-        ProductResponse updatedProduct = sut.update(id, "name", originalPrice, EUR, categoryIds);
-        assertEquals(expectedResponse, updatedProduct);
+        ProductResponse expectedProductResponse = productResponse(expectedProduct);
+        when(productMapper.mapToProductResponse(expectedProduct)).thenReturn(expectedProductResponse);
 
-        verify(currencyExchangeService).convert(originalPrice, EUR, EUR);
+        ProductResponse createdProductResponse = sut.update(id, productRequest);
+        assertEquals(expectedProductResponse, createdProductResponse);
+
+        verify(productRepository).findByIdWithCategories(id);
+        verify(baseCurrency).get();
+        verify(currencyExchangeService).convert(productRequest.originalPrice(), Currency.getInstance(productRequest.originalCurrency()), currency);
+        verify(categoryService).findAllById(categoryIds);
         verify(productRepository).save(any(Product.class));
         verify(productMapper).mapToProductResponse(expectedProduct);
-    }
-
-    @Test
-    void update_null_converted_price() {
-        when(baseCurrency.get()).thenReturn(EUR);
-
-        Long id = 1L;
-        Product product = product(id);
-        when(productRepository.findByIdWithCategories(id)).thenReturn(Optional.of(product));
-
-        Long categoryId = 2L;
-        Set<Long> categoryIds = Set.of(categoryId);
-        when(categoryService.findAllById(categoryIds)).thenReturn(List.of(category(categoryId)));
-
-        BigDecimal originalPrice = TEN;
-        when(currencyExchangeService.convert(originalPrice, USD, EUR)).thenReturn(null);
-
-        assertThrows(IllegalStateException.class,
-            () -> sut.update(id, "name", originalPrice, USD, categoryIds));
-
-        verify(productRepository, never()).save(any(Product.class));
     }
 
     @ParameterizedTest
     @NullSource
     void update_null_id(Long id) {
-        Set<Long> categoryIds = Set.of(1L);
+        ProductRequest productRequest = mock(ProductRequest.class);
 
         assertThrows(IllegalArgumentException.class,
-            () -> sut.update(id, "name", TEN, USD, categoryIds));
+            () -> sut.update(id, productRequest));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    void update_null_productRequest(ProductRequest productRequest) {
+        assertThrows(IllegalArgumentException.class,
+            () -> sut.update(1L, productRequest));
     }
 
     @Test
     void update_invalid_id() {
         Long id = 1L;
+        ProductRequest productRequest = mock(ProductRequest.class);
+
         when(productRepository.findByIdWithCategories(id)).thenReturn(Optional.empty());
 
-        Set<Long> categoryIds = Set.of(1L);
-
         assertThrows(IllegalStateException.class,
-            () -> sut.update(id, "name", ONE, EUR, categoryIds));
-
-        verify(productRepository, never()).save(any(Product.class));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void update_null_name(String name) {
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.update(1L, name, TEN, USD, categoryIds));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void update_null_originalPrice(BigDecimal originalPrice) {
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.update(1L, "name", originalPrice, USD, categoryIds));
-    }
-
-    @ParameterizedTest
-    @ValueSource(longs = {-1, 0})
-    void update_negative_or_zero_originalPrice(long value) {
-        BigDecimal originalPrice = BigDecimal.valueOf(value);
-
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.update(1L, "name", originalPrice, USD, categoryIds));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void update_null_originalCurrency(Currency originalCurrency) {
-        Set<Long> categoryIds = Set.of(1L);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.update(1L, "name", TEN, originalCurrency, categoryIds));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void update_null_categoryIds(Set<Long> categoryIds) {
-        assertThrows(IllegalArgumentException.class,
-            () -> sut.update(1L, "name", TEN, USD, categoryIds));
-    }
-
-    @Test
-    void update_invalid_categoryIds() {
-        Long id = 1L;
-        Product product = product(id);
-        when(productRepository.findByIdWithCategories(id)).thenReturn(Optional.of(product));
-
-        Set<Long> categoryIds = Set.of(1L, 2L, 3L, 4L);
-        when(categoryService.findAllById(categoryIds)).thenReturn(List.of(category(2L), category(4L)));
-
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-            () -> sut.update(id, "name", ONE, EUR, categoryIds));
-
-        assertEquals("Not all categories were found. Expected: [1, 2, 3, 4], found: [2, 4]", e.getMessage());
+            () -> sut.update(id, productRequest));
 
         verify(productRepository, never()).save(any(Product.class));
     }

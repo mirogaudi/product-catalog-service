@@ -90,11 +90,16 @@ class ProductControllerIntegrationTest {
     @Test
     void createProduct() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Test Laptop",
+                  "originalPrice": 1299.99,
+                  "originalCurrency": "USD",
+                  "categoryIds": [1, 4]
+                }
+                """)
             .when()
-            .formParam("name", "Test Laptop")
-            .formParam("originalPrice", "1299.99")
-            .formParam("originalCurrency", "USD")
-            .formParam("categoryId", 1, 4)
             .post(API_PRODUCTS)
             .then()
             .statusCode(201)
@@ -112,14 +117,17 @@ class ProductControllerIntegrationTest {
 
     @Test
     void createProduct_name_too_short() {
-        String tooShortName = "ab";
-
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "ab",
+                  "originalPrice": 99.99,
+                  "originalCurrency": "USD",
+                  "categoryIds": [1]
+                }
+                """)
             .when()
-            .formParam("name", tooShortName)
-            .formParam("originalPrice", "99.99")
-            .formParam("originalCurrency", "USD")
-            .formParam("categoryId", 1)
             .post(API_PRODUCTS)
             .then()
             .statusCode(400);
@@ -128,11 +136,16 @@ class ProductControllerIntegrationTest {
     @Test
     void createProduct_nonunique_name() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "iPad",
+                  "originalPrice": 99.99,
+                  "originalCurrency": "USD",
+                  "categoryIds": [1]
+                }
+                """)
             .when()
-            .formParam("name", "iPad")
-            .formParam("originalPrice", "99.99")
-            .formParam("originalCurrency", "USD")
-            .formParam("categoryId", 1)
             .post(API_PRODUCTS)
             .then()
             .statusCode(409);
@@ -141,11 +154,16 @@ class ProductControllerIntegrationTest {
     @Test
     void updateProduct() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "ThinkPad1",
+                  "originalPrice": 1499.99,
+                  "originalCurrency": "EUR",
+                  "categoryIds": [1, 5]
+                }
+                """)
             .when()
-            .formParam("name", "ThinkPad1")
-            .formParam("originalPrice", "1499.99")
-            .formParam("originalCurrency", "EUR")
-            .formParam("categoryId", 1, 5)
             .put(API_PRODUCTS + "/3")
             .then()
             .statusCode(200)
@@ -164,29 +182,39 @@ class ProductControllerIntegrationTest {
 
     @Test
     void updateProduct_name_too_short() {
-        String tooShortName = "ab";
-
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "ab",
+                  "originalPrice": 99.99,
+                  "originalCurrency": "USD",
+                  "categoryIds": [1]
+                }
+                """)
             .when()
-            .formParam("name", tooShortName)
-            .formParam("originalPrice", "99.99")
-            .formParam("originalCurrency", "USD")
-            .formParam("categoryId", 1)
             .put(API_PRODUCTS + "/1")
             .then()
             .statusCode(400);
     }
+
+    // TODO add tests checking other ProductRequest validations
 
     @Test
     void updateProduct_nonexistent() {
         var nonExistingProductId = -123L;
 
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Nonexistent",
+                  "originalPrice": 99.99,
+                  "originalCurrency": "USD",
+                  "categoryIds": [1]
+                }
+                """)
             .when()
-            .formParam("name", "Nonexistent")
-            .formParam("originalPrice", "99.99")
-            .formParam("originalCurrency", "USD")
-            .formParam("categoryId", 1)
             .put(API_PRODUCTS + "/" + nonExistingProductId)
             .then()
             .statusCode(500);
@@ -195,11 +223,16 @@ class ProductControllerIntegrationTest {
     @Test
     void deleteProduct() {
         Response response = given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Tmp Product",
+                  "originalPrice": 1.00,
+                  "originalCurrency": "EUR",
+                  "categoryIds": [1]
+                }
+                """)
             .when()
-            .formParam("name", "Tmp Product")
-            .formParam("originalPrice", "1.00")
-            .formParam("originalCurrency", "EUR")
-            .formParam("categoryId", 1)
             .post(API_PRODUCTS);
 
         var tmpProductId = response.jsonPath().getLong("id");

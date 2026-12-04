@@ -7,21 +7,16 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Set;
 
 public record ProductRequest(
     @NotBlank @Size(min = 3, max = 256) String name,
     @NotNull @DecimalMin(value = "0.0") BigDecimal originalPrice,
+    // TODO use Currency
     @NotBlank @Size(min = 3, max = 3) String originalCurrency,
-    @NotEmpty List<Long> categoryIds
+    @NotEmpty Set<Long> categoryIds
 ) {
     public ProductRequest {
-        categoryIds = categoryIds == null ? null : new ArrayList<>(categoryIds);
-    }
-
-    @Override
-    public List<Long> categoryIds() {
-        return categoryIds == null ? null : new ArrayList<>(categoryIds);
+        categoryIds = categoryIds == null ? Set.of() : Set.copyOf(categoryIds);
     }
 }

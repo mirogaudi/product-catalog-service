@@ -51,7 +51,8 @@ public interface CategoryService {
      * @param categoryRequest category request DTO
      * @return updated category response DTO
      */
-    CategoryResponse update(Long id, @Valid CategoryRequest categoryRequest);
+    CategoryResponse update(Long id,
+                            @Valid CategoryRequest categoryRequest);
 
     /**
      * Deletes a category.

@@ -1,12 +1,11 @@
 package mirogaudi.productcatalog.service;
 
+import jakarta.validation.Valid;
+import mirogaudi.productcatalog.dto.ProductRequest;
 import mirogaudi.productcatalog.dto.ProductResponse;
 
-import java.math.BigDecimal;
-import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Service for CRUD operations with a product.
@@ -31,32 +30,20 @@ public interface ProductService {
     /**
      * Creates a product.
      *
-     * @param name             product name
-     * @param originalPrice    product original price
-     * @param originalCurrency product original currency
-     * @param categoryIds      a set of IDs of categories
+     * @param productRequest product request DTO
      * @return created product response DTO
      */
-    ProductResponse create(String name,
-                           BigDecimal originalPrice,
-                           Currency originalCurrency,
-                           Set<Long> categoryIds);
+    ProductResponse create(@Valid ProductRequest productRequest);
 
     /**
      * Updates a product.
      *
-     * @param id               product id
-     * @param name             product name
-     * @param originalPrice    product original price
-     * @param originalCurrency product original currency
-     * @param categoryIds      a set of IDs of categories
+     * @param id             product id
+     * @param productRequest product request DTO
      * @return updated product response DTO
      */
     ProductResponse update(Long id,
-                           String name,
-                           BigDecimal originalPrice,
-                           Currency originalCurrency,
-                           Set<Long> categoryIds);
+                           @Valid ProductRequest productRequest);
 
     /**
      * Deletes a product.
