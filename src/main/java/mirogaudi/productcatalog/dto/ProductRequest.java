@@ -12,7 +12,7 @@ import java.util.Set;
 public record ProductRequest(
     @NotBlank @Size(min = 3, max = 256) String name,
     @NotNull @DecimalMin(value = "0.0") BigDecimal originalPrice,
-    // TODO use Currency
+    // TODO use Currency type
     @NotBlank @Size(min = 3, max = 3) String originalCurrency,
     @NotEmpty Set<Long> categoryIds
 ) {

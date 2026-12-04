@@ -49,6 +49,7 @@ public class CategoryController {
             .orElse(ResponseEntity.notFound().build());
     }
 
+    // TODO Describe request body
     @PostMapping
     public ResponseEntity<CategoryResponse> createCategory(
         @Valid @RequestBody CategoryRequest categoryRequest
@@ -64,6 +65,7 @@ public class CategoryController {
         return ResponseEntity.created(location).body(categoryResponse);
     }
 
+    // TODO Describe request body
     @PutMapping(value = "/{id}")
     public ResponseEntity<CategoryResponse> updateCategory(
         @Parameter(description = "Category ID")

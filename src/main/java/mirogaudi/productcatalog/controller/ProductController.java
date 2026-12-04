@@ -48,6 +48,7 @@ public class ProductController {
             .orElse(ResponseEntity.notFound().build());
     }
 
+    // TODO Describe request body
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(
         @Valid @RequestBody ProductRequest productRequest
@@ -63,6 +64,7 @@ public class ProductController {
         return ResponseEntity.created(location).body(productResponse);
     }
 
+    // TODO Describe request body
     @PutMapping(value = "/{id}")
     public ResponseEntity<ProductResponse> updateProduct(
         @Parameter(description = "Product ID")
