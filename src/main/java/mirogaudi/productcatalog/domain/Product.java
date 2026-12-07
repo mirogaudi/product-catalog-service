@@ -9,10 +9,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
 import lombok.Getter;
@@ -46,7 +46,7 @@ public class Product extends BaseEntity {
     // price in base currency
     @Column(name = "price", nullable = false)
     @NotNull
-    @DecimalMin(value = "0.0")
+    @PositiveOrZero
     @ToString.Include
     private BigDecimal price;
 
@@ -60,7 +60,7 @@ public class Product extends BaseEntity {
     // price in original currency
     @Column(name = "original_price", nullable = false)
     @NotNull
-    @DecimalMin(value = "0.0")
+    @PositiveOrZero
     @ToString.Include
     private BigDecimal originalPrice;
 

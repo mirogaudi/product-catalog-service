@@ -67,26 +67,16 @@ class ProductRequestTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"", " "})
-    void productRequest_null_or_blank_originalCurrency(String originalCurrency) {
+    @ValueSource(strings = {"", " ", "123", "usd", "US", "USDD", "ZZZ"})
+    void productRequest_invalid_originalCurrency(String originalCurrency) {
         ProductRequest request = productRequest("product", ONE, originalCurrency, Set.of(1L));
 
         assertPropertyInvalid(request, "originalCurrency");
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {2, 4})
-    void productRequest_invalid_originalCurrency_length(int length) {
-        String originalCurrency = "a".repeat(length);
-        ProductRequest request = productRequest("product", ONE, originalCurrency, Set.of(1L));
-
-        assertPropertyInvalid(request, "originalCurrency");
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {3})
-    void productRequest_valid_originalCurrency_length(int length) {
-        String originalCurrency = "a".repeat(length);
+    @ValueSource(strings = {"USD", "EUR"})
+    void productRequest_valid_originalCurrency(String originalCurrency) {
         ProductRequest request = productRequest("product", ONE, originalCurrency, Set.of(1L));
 
         assertPropertyValid(request, "originalCurrency");
@@ -102,6 +92,15 @@ class ProductRequestTest {
     @Test
     void productRequest_invalid_empty_categoryIds() {
         ProductRequest request = new ProductRequest("product", ONE, "USD", Set.of());
+
+        assertPropertyInvalid(request, "categoryIds");
+    }
+
+    @Test
+    void productRequest_invalid_null_categoryId() {
+        Set<Long> categoryIds = new HashSet<>();
+        categoryIds.add(null);
+        ProductRequest request = productRequest("product", ONE, USD, categoryIds);
 
         assertPropertyInvalid(request, "categoryIds");
     }

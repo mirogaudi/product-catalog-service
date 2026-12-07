@@ -310,7 +310,6 @@ For example:
 ## TODO:
 
 - clean up:
-    - use Java Records with Spring Data JPA
     - test db with integration testing
 - implement:
     - add PATCH call to update price
