@@ -11,17 +11,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @NoArgsConstructor
 public final class ValidationTestHelper {
 
+    public static void assertConstraintViolationForProperty(ConstraintViolationException exception, String property) {
+        assertTrue(exception.getConstraintViolations().stream()
+            .anyMatch(violation -> violation.getPropertyPath().toString().endsWith(property)));
+    }
+
     public static void assertPropertyValid(Object object, String property) {
         assertPropertyValidity(object, property, true);
     }
 
     public static void assertPropertyInvalid(Object object, String property) {
         assertPropertyValidity(object, property, false);
-    }
-
-    public static void assertConstraintViolationForProperty(ConstraintViolationException exception, String property) {
-        assertTrue(exception.getConstraintViolations().stream()
-            .anyMatch(violation -> violation.getPropertyPath().toString().endsWith(property)));
     }
 
     private static void assertPropertyValidity(Object object, String property, boolean expectedValidity) {

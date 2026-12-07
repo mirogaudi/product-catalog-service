@@ -14,6 +14,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -27,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ProductServiceImplIntegrationTest {
 
     private static final String DB_NAME = "pcs-test-product-service-" + System.currentTimeMillis();
-
     private static final String USD = Currencies.USD.getCurrencyCode();
 
     @Autowired
@@ -70,11 +71,16 @@ class ProductServiceImplIntegrationTest {
             Arguments.of("originalCurrency", productRequest("product", ONE, null, Set.of(1L))),
             Arguments.of("originalCurrency", productRequest("product", ONE, "", Set.of(1L))),
             Arguments.of("originalCurrency", productRequest("product", ONE, " ", Set.of(1L))),
+            Arguments.of("originalCurrency", productRequest("product", ONE, "123", Set.of(1L))),
+            Arguments.of("originalCurrency", productRequest("product", ONE, "usd", Set.of(1L))),
             Arguments.of("originalCurrency", productRequest("product", ONE, "US", Set.of(1L))),
             Arguments.of("originalCurrency", productRequest("product", ONE, "USDD", Set.of(1L))),
+            Arguments.of("originalCurrency", productRequest("product", ONE, "ZZZ", Set.of(1L))),
 
             Arguments.of("categoryIds", productRequest("product", ONE, USD, null)),
-            Arguments.of("categoryIds", productRequest("product", ONE, USD, Set.of()))
+            Arguments.of("categoryIds", productRequest("product", ONE, USD, Set.of())),
+            Arguments.of("categoryIds[].<iterable element>",
+                productRequest("product", ONE, USD, new HashSet<>(Arrays.asList(null, 1L))))
         );
     }
 

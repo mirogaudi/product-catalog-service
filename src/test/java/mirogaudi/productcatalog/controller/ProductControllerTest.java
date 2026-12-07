@@ -7,21 +7,30 @@ import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.service.ProductService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static java.math.BigDecimal.ONE;
 import static java.math.BigDecimal.TWO;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
 import static mirogaudi.productcatalog.testhelper.Currencies.USD;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.productRequest;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.productResponse;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,9 +52,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProductControllerTest {
 
     private static final String API_PRODUCTS = "/api/v1/products";
+    private static final String USD_CODE = USD.getCurrencyCode();
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @MockitoBean
     private ProductService productService;
@@ -108,7 +121,7 @@ class ProductControllerTest {
     }
 
     @Test
-    void getProduct_ok() throws Exception {
+    void getProduct() throws Exception {
         Long id = 3L;
 
         CategoryResponse categoryResponse = categoryResponse(2L, "category", 1L);
@@ -202,27 +215,16 @@ class ProductControllerTest {
         verify(productService).create(any(ProductRequest.class));
     }
 
-    @Test
-    void createProduct_name_too_short() throws Exception {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("badRequests")
+    void createProduct_badRequest(String testCase, ProductRequest productRequest) throws Exception {
         mockMvc.perform(post(API_PRODUCTS)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {
-                      "name": "ab",
-                      "originalPrice": 2,
-                      "originalCurrency": "USD",
-                      "categoryIds": [
-                        1,
-                        2
-                      ]
-                    }
-                    """))
+                .content(toJson(productRequest)))
             .andExpect(status().isBadRequest());
 
         verify(productService, never()).create(any(ProductRequest.class));
     }
-
-    // TODO add tests checking other ProductRequest validations
 
     @Test
     void createProduct_badGateway() throws Exception {
@@ -319,27 +321,16 @@ class ProductControllerTest {
         verify(productService).update(eq(id), any(ProductRequest.class));
     }
 
-    @Test
-    void updateProduct_name_too_short() throws Exception {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("badRequests")
+    void updateProduct_badRequest(String testCase, ProductRequest productRequest) throws Exception {
         mockMvc.perform(put(API_PRODUCTS + "/1")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {
-                      "name": "ab",
-                      "originalPrice": 2,
-                      "originalCurrency": "USD",
-                      "categoryIds": [
-                        1,
-                        2
-                      ]
-                    }
-                    """))
+                .content(toJson(productRequest)))
             .andExpect(status().isBadRequest());
 
         verify(productService, never()).update(anyLong(), any(ProductRequest.class));
     }
-
-    // TODO add tests checking other ProductRequest validations
 
     @Test
     void deleteProduct() throws Exception {
@@ -350,6 +341,36 @@ class ProductControllerTest {
             .andExpect(status().isOk());
 
         verify(productService).delete(productId);
+    }
+
+    private String toJson(ProductRequest productRequest) {
+        return objectMapper.writeValueAsString(productRequest);
+    }
+
+    private static Stream<Arguments> badRequests() {
+        return Stream.of(
+            Arguments.of("name: null", productRequest(null, ONE, USD_CODE, Set.of(1L))),
+            Arguments.of("name: empty", productRequest("", ONE, USD_CODE, Set.of(1L))),
+            Arguments.of("name: blank", productRequest(" ", ONE, USD_CODE, Set.of(1L))),
+            Arguments.of("name: too short", productRequest("a".repeat(2), ONE, USD_CODE, Set.of(1L))),
+            Arguments.of("name: too long", productRequest("a".repeat(257), ONE, USD_CODE, Set.of(1L))),
+
+            Arguments.of("originalPrice: null", productRequest("product", null, USD_CODE, Set.of(1L))),
+            Arguments.of("originalPrice: negative", productRequest("product", ONE.negate(), USD_CODE, Set.of(1L))),
+
+            Arguments.of("originalCurrency: null", productRequest("product", ONE, null, Set.of(1L))),
+            Arguments.of("originalCurrency: empty", productRequest("product", ONE, "", Set.of(1L))),
+            Arguments.of("originalCurrency: blank", productRequest("product", ONE, " ", Set.of(1L))),
+            Arguments.of("originalCurrency: numeric", productRequest("product", ONE, "123", Set.of(1L))),
+            Arguments.of("originalCurrency: low case", productRequest("product", ONE, "usd", Set.of(1L))),
+            Arguments.of("originalCurrency: too short", productRequest("product", ONE, "US", Set.of(1L))),
+            Arguments.of("originalCurrency: too long", productRequest("product", ONE, "USDD", Set.of(1L))),
+            Arguments.of("originalCurrency: nonexistent", productRequest("product", ONE, "ZZZ", Set.of(1L))),
+
+            Arguments.of("categoryIds: null", productRequest("product", ONE, USD_CODE, null)),
+            Arguments.of("categoryIds: empty", productRequest("product", ONE, USD_CODE, Set.of())),
+            Arguments.of("categoryIds: contains null", productRequest("product", ONE, USD_CODE, new HashSet<>(Arrays.asList(null, 1L))))
+        );
     }
 
 }

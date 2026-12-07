@@ -88,7 +88,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    void getCategory_ok() throws Exception {
+    void getCategory() throws Exception {
         Long id = 2L;
 
         CategoryResponse categoryResponse = categoryResponse(id, "category", 1L);
@@ -147,7 +147,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    void createCategory_name_too_short() throws Exception {
+    void createCategory_badRequest_name_too_short() throws Exception {
         mockMvc.perform(post(API_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -207,7 +207,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    void updateCategory_name_too_short() throws Exception {
+    void updateCategory_badRequest_name_too_short() throws Exception {
         mockMvc.perform(put(API_CATEGORIES + "/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

@@ -55,7 +55,7 @@ class CategoryControllerIntegrationTest {
     }
 
     @Test
-    void getCategory_ok() {
+    void getCategory() {
         given()
             .when()
             .get(API_CATEGORIES + "/2")

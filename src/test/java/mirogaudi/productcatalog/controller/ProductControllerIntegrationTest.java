@@ -6,11 +6,16 @@ import mirogaudi.productcatalog.ProductCatalogServiceApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -57,7 +62,7 @@ class ProductControllerIntegrationTest {
     }
 
     @Test
-    void getProduct_ok() {
+    void getProduct() {
         given()
             .when()
             .get(API_PRODUCTS + "/1")
@@ -115,18 +120,12 @@ class ProductControllerIntegrationTest {
             .body("categories.find { it.id == 4 }.parentId", equalTo(null));
     }
 
-    @Test
-    void createProduct_name_too_short() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("badRequests")
+    void createProduct_badRequest(String testCase, String requestBody) {
         given()
             .contentType("application/json")
-            .body("""
-                {
-                  "name": "ab",
-                  "originalPrice": 99.99,
-                  "originalCurrency": "USD",
-                  "categoryIds": [1]
-                }
-                """)
+            .body(requestBody)
             .when()
             .post(API_PRODUCTS)
             .then()
@@ -180,25 +179,17 @@ class ProductControllerIntegrationTest {
             .body("categories.find { it.id == 5 }.parentId", equalTo(null));
     }
 
-    @Test
-    void updateProduct_name_too_short() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("badRequests")
+    void updateProduct_badRequest(String testCase, String requestBody) {
         given()
             .contentType("application/json")
-            .body("""
-                {
-                  "name": "ab",
-                  "originalPrice": 99.99,
-                  "originalCurrency": "USD",
-                  "categoryIds": [1]
-                }
-                """)
+            .body(requestBody)
             .when()
             .put(API_PRODUCTS + "/1")
             .then()
             .statusCode(400);
     }
-
-    // TODO add tests checking other ProductRequest validations
 
     @Test
     void updateProduct_nonexistent() {
@@ -254,4 +245,34 @@ class ProductControllerIntegrationTest {
             .then()
             .statusCode(500);
     }
+
+    private static Stream<Arguments> badRequests() {
+        return Stream.of(
+            Arguments.of("name: too short", """
+                {
+                  "name": "ab",
+                  "originalPrice": 99.99,
+                  "originalCurrency": "USD",
+                  "categoryIds": [1]
+                }
+                """),
+            Arguments.of("originalCurrency: nonexistent", """
+                {
+                  "name": "product",
+                  "originalPrice": 99.99,
+                  "originalCurrency": "ZZZ",
+                  "categoryIds": [1]
+                }
+                """),
+            Arguments.of("categoryIds: empty", """
+                {
+                  "name": "Valid product",
+                  "originalPrice": 99.99,
+                  "originalCurrency": "USD",
+                  "categoryIds": []
+                }
+                """)
+        );
+    }
+
 }
