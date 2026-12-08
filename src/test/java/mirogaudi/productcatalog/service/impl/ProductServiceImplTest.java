@@ -28,6 +28,7 @@ import static java.math.BigDecimal.ONE;
 import static java.math.BigDecimal.TWO;
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
 import static mirogaudi.productcatalog.testhelper.Currencies.USD;
+import static mirogaudi.productcatalog.testhelper.Currencies.getCurrency;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.product;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.productRequest;
@@ -131,7 +132,7 @@ class ProductServiceImplTest {
         BigDecimal price = ONE;
         when(currencyExchangeService.convert(
             productRequest.originalPrice(),
-            Currency.getInstance(productRequest.originalCurrency()),
+            getCurrency(productRequest.originalCurrency()),
             currency
         )).thenReturn(price);
 
@@ -141,7 +142,7 @@ class ProductServiceImplTest {
             price,
             currency,
             productRequest.originalPrice(),
-            Currency.getInstance(productRequest.originalCurrency()),
+            getCurrency(productRequest.originalCurrency()),
             categories
         );
         when(productRepository.save(any(Product.class))).thenReturn(expectedProduct);
@@ -153,7 +154,7 @@ class ProductServiceImplTest {
         assertEquals(expectedProductResponse, createdProductResponse);
 
         verify(baseCurrency).get();
-        verify(currencyExchangeService).convert(productRequest.originalPrice(), Currency.getInstance(productRequest.originalCurrency()), currency);
+        verify(currencyExchangeService).convert(productRequest.originalPrice(), getCurrency(productRequest.originalCurrency()), currency);
         verify(categoryService).findAllById(categoryIds);
         verify(productRepository).save(any(Product.class));
         verify(productMapper).mapToProductResponse(expectedProduct);
@@ -179,7 +180,7 @@ class ProductServiceImplTest {
 
         when(currencyExchangeService.convert(
             productRequest.originalPrice(),
-            Currency.getInstance(productRequest.originalCurrency()),
+            getCurrency(productRequest.originalCurrency()),
             currency
         )).thenReturn(null);
 
@@ -221,7 +222,7 @@ class ProductServiceImplTest {
         BigDecimal price = ONE;
         when(currencyExchangeService.convert(
             productRequest.originalPrice(),
-            Currency.getInstance(productRequest.originalCurrency()),
+            getCurrency(productRequest.originalCurrency()),
             currency
         )).thenReturn(price);
 
@@ -231,7 +232,7 @@ class ProductServiceImplTest {
             price,
             currency,
             productRequest.originalPrice(),
-            Currency.getInstance(productRequest.originalCurrency()),
+            getCurrency(productRequest.originalCurrency()),
             categories
         );
         when(productRepository.save(any(Product.class))).thenReturn(expectedProduct);
@@ -244,7 +245,7 @@ class ProductServiceImplTest {
 
         verify(productRepository).findByIdWithCategories(id);
         verify(baseCurrency).get();
-        verify(currencyExchangeService).convert(productRequest.originalPrice(), Currency.getInstance(productRequest.originalCurrency()), currency);
+        verify(currencyExchangeService).convert(productRequest.originalPrice(), getCurrency(productRequest.originalCurrency()), currency);
         verify(categoryService).findAllById(categoryIds);
         verify(productRepository).save(any(Product.class));
         verify(productMapper).mapToProductResponse(expectedProduct);

@@ -64,8 +64,9 @@ public class ProductServiceImpl implements ProductService {
                                   @NonNull ProductRequest productRequest) {
         Optional<Product> productOptional = productRepository.findByIdWithCategories(id);
 
-        Assert.state(productOptional.isPresent(), String.format(
-            "Product with id '%d' not found", id));
+        Assert.state(productOptional.isPresent(),
+            "Product with id '%d' not found"
+                .formatted(id));
 
         return productMapper.mapToProductResponse(save(
             productOptional.get(), productRequest
@@ -83,9 +84,9 @@ public class ProductServiceImpl implements ProductService {
             currency
         );
 
-        Assert.state(price != null, String.format(
-            "Failed to convert original price '%s' from '%s' to '%s'",
-            productRequest.originalPrice(), productRequest.originalCurrency(), currency));
+        Assert.state(price != null,
+            "Failed to convert original price '%s' from '%s' to '%s'"
+                .formatted(productRequest.originalPrice(), productRequest.originalCurrency(), currency));
 
         product.setName(productRequest.name());
         product.setPrice(price);
@@ -100,10 +101,12 @@ public class ProductServiceImpl implements ProductService {
     private List<Category> findCategories(Set<Long> categoryIds) {
         List<Category> categories = categoryService.findAllById(categoryIds);
 
-        Assert.state(categories.size() == categoryIds.size(), String.format(
-            "Not all categories were found. Expected: %s, found: %s",
-            categoryIds.stream().sorted().toList(),
-            categories.stream().map(Category::getId).sorted().toList()));
+        Assert.state(categories.size() == categoryIds.size(),
+            "Not all categories were found. Expected: %s, found: %s"
+                .formatted(
+                    categoryIds.stream().sorted().toList(),
+                    categories.stream().map(Category::getId).sorted().toList()
+                ));
 
         return categories;
     }
@@ -112,8 +115,9 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public void delete(@NonNull Long id) {
         // in real project consider to use getReferenceById(id)!
-        Assert.state(productRepository.existsById(id), String.format(
-            "Product with id '%d' does not exist", id));
+        Assert.state(productRepository.existsById(id),
+            "Product with id '%d' does not exist"
+                .formatted(id));
 
         productRepository.deleteById(id);
     }

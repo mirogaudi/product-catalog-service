@@ -62,8 +62,9 @@ public class CategoryServiceImpl implements CategoryService {
                                    @NonNull CategoryRequest categoryRequest) {
         Optional<Category> categoryOptional = categoryRepository.findById(id);
 
-        Assert.state(categoryOptional.isPresent(), String.format(
-            "Category with id '%d' not found", id));
+        Assert.state(categoryOptional.isPresent(),
+            "Category with id '%d' not found"
+                .formatted(id));
 
         return categoryMapper.mapToCategoryResponse(
             save(categoryOptional.get(), categoryRequest)
@@ -76,8 +77,9 @@ public class CategoryServiceImpl implements CategoryService {
         Category parent = null;
 
         if (parentId != null) {
-            Assert.isTrue(!parentId.equals(category.getId()), String.format(
-                "Parent category id '%d' is invalid: category can not be a parent of itself", parentId));
+            Assert.isTrue(!parentId.equals(category.getId()),
+                "Parent category id '%d' is invalid: category can not be a parent of itself"
+                    .formatted(parentId));
 
             parent = findParent(parentId);
         }
@@ -91,8 +93,9 @@ public class CategoryServiceImpl implements CategoryService {
     private Category findParent(Long parentId) {
         Optional<Category> parentOptional = categoryRepository.findById(parentId);
 
-        Assert.state(parentOptional.isPresent(), String.format(
-            "Parent category with id '%d' not found", parentId));
+        Assert.state(parentOptional.isPresent(),
+            "Parent category with id '%d' not found"
+                .formatted(parentId));
 
         return parentOptional.get();
     }
@@ -101,14 +104,17 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public void delete(@NonNull Long id) {
         // in real project consider to use getReferenceById(id)!
-        Assert.state(categoryRepository.existsById(id), String.format(
-            "Category with id '%d' does not exist", id));
+        Assert.state(categoryRepository.existsById(id),
+            "Category with id '%d' does not exist"
+                .formatted(id));
 
-        Assert.state(!categoryRepository.existsByParent_Id(id), String.format(
-            "Category with id '%d' has child category(ies) and can not be deleted", id));
+        Assert.state(!categoryRepository.existsByParent_Id(id),
+            "Category with id '%d' has child category(ies) and can not be deleted"
+                .formatted(id));
 
-        Assert.state(!productRepository.existsByCategories_Id(id), String.format(
-            "Category with id '%d' has linked product(s) and can not be deleted", id));
+        Assert.state(!productRepository.existsByCategories_Id(id),
+            "Category with id '%d' has linked product(s) and can not be deleted"
+                .formatted(id));
 
         categoryRepository.deleteById(id);
     }

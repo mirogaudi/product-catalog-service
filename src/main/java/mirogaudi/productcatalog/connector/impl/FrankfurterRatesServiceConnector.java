@@ -42,8 +42,9 @@ public class FrankfurterRatesServiceConnector implements RatesServiceConnector {
         LOG.debug("Fetching exchange rate ({} -> {}) from rates service...", fromCurrency, toCurrency);
 
         Rate[] rates = ratesService.getRates(fromCurrency.getCurrencyCode(), toCurrency.getCurrencyCode());
-        Assert.state(rates != null && rates.length > 0, String.format(
-            "No exchange rate (%s -> %s) obtained from rates service", fromCurrency, toCurrency));
+        Assert.state(rates != null && rates.length > 0,
+            "No exchange rate (%s -> %s) obtained from rates service"
+                .formatted(fromCurrency, toCurrency));
         Rate rate = rates[0];
         LOG.info("Obtained exchange rate ({} -> {}) from rates service: {}", fromCurrency, toCurrency, rate);
 
@@ -54,8 +55,8 @@ public class FrankfurterRatesServiceConnector implements RatesServiceConnector {
     private BigDecimal getExchangeRateFallback(Currency fromCurrency,
                                                Currency toCurrency,
                                                IllegalStateException e) {
-        String message = String.format(
-            "CircuitBreaker: No exchange rate (%s -> %s) obtained from rates service", fromCurrency, toCurrency);
+        String message = "CircuitBreaker: No exchange rate (%s -> %s) obtained from rates service"
+            .formatted(fromCurrency, toCurrency);
         LOG.error(message);
         throw new ConnectorRuntimeException(message, e);
     }
@@ -64,9 +65,8 @@ public class FrankfurterRatesServiceConnector implements RatesServiceConnector {
     private BigDecimal getExchangeRateFallback(Currency fromCurrency,
                                                Currency toCurrency,
                                                CallNotPermittedException e) {
-        String message = String.format(
-            "CircuitBreaker is OPEN: Refused to obtain exchange rate (%s -> %s) from rates service",
-            fromCurrency, toCurrency);
+        String message = "CircuitBreaker is OPEN: Refused to obtain exchange rate (%s -> %s) from rates service"
+            .formatted(fromCurrency, toCurrency);
         LOG.error(message);
         throw new ConnectorRuntimeException(message, e);
     }
@@ -75,8 +75,8 @@ public class FrankfurterRatesServiceConnector implements RatesServiceConnector {
     private BigDecimal getExchangeRateFallback(Currency fromCurrency,
                                                Currency toCurrency,
                                                Throwable t) {
-        String message = String.format(
-            "CircuitBreaker: Failed to obtain exchange rate (%s -> %s) from rates service", fromCurrency, toCurrency);
+        String message = "CircuitBreaker: Failed to obtain exchange rate (%s -> %s) from rates service"
+            .formatted(fromCurrency, toCurrency);
         LOG.error(message, t);
         throw new ConnectorRuntimeException(message, t);
     }

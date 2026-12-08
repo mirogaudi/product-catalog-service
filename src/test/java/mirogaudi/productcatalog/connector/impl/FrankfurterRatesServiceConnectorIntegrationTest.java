@@ -10,8 +10,8 @@ import java.math.BigDecimal;
 
 import static mirogaudi.productcatalog.testhelper.Currencies.EUR;
 import static mirogaudi.productcatalog.testhelper.Currencies.USD;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(classes = {ProductCatalogServiceApplication.class},
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -26,7 +26,7 @@ class FrankfurterRatesServiceConnectorIntegrationTest {
         BigDecimal rate = ratesServiceConnector.getExchangeRate(USD, EUR);
 
         assertNotNull(rate);
-        assertTrue(rate.compareTo(BigDecimal.ZERO) > 0, "Exchange rate should be positive");
+        assertEquals(1, rate.signum(), "Exchange rate should be positive");
     }
 
 }
