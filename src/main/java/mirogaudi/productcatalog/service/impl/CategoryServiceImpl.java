@@ -82,7 +82,6 @@ public class CategoryServiceImpl implements CategoryService {
             parent = findParent(parentId);
         }
 
-        // TODO use mapper
         category.setName(categoryRequest.name());
         category.setParent(parent);
 

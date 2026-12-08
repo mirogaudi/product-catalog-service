@@ -1,6 +1,8 @@
 package mirogaudi.productcatalog.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -49,9 +51,16 @@ public class CategoryController {
             .orElse(ResponseEntity.notFound().build());
     }
 
-    // TODO Describe request body
     @PostMapping
     public ResponseEntity<CategoryResponse> createCategory(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Category details to create",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = CategoryRequest.class)
+            )
+        )
         @Valid @RequestBody CategoryRequest categoryRequest
     ) {
         CategoryResponse categoryResponse = categoryService.create(categoryRequest);
@@ -65,11 +74,18 @@ public class CategoryController {
         return ResponseEntity.created(location).body(categoryResponse);
     }
 
-    // TODO Describe request body
     @PutMapping(value = "/{id}")
     public ResponseEntity<CategoryResponse> updateCategory(
         @Parameter(description = "Category ID")
         @PathVariable Long id,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Category details to update",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = CategoryRequest.class)
+            )
+        )
         @Valid @RequestBody CategoryRequest categoryRequest
     ) {
         CategoryResponse categoryResponse = categoryService.update(id, categoryRequest);

@@ -1,6 +1,8 @@
 package mirogaudi.productcatalog.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,9 +50,16 @@ public class ProductController {
             .orElse(ResponseEntity.notFound().build());
     }
 
-    // TODO Describe request body
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Product details to create",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ProductRequest.class)
+            )
+        )
         @Valid @RequestBody ProductRequest productRequest
     ) {
         ProductResponse productResponse = productService.create(productRequest);
@@ -64,11 +73,18 @@ public class ProductController {
         return ResponseEntity.created(location).body(productResponse);
     }
 
-    // TODO Describe request body
     @PutMapping(value = "/{id}")
     public ResponseEntity<ProductResponse> updateProduct(
         @Parameter(description = "Product ID")
         @PathVariable Long id,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Product details to update",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ProductRequest.class)
+            )
+        )
         @Valid @RequestBody ProductRequest productRequest
     ) {
         ProductResponse productResponse = productService.update(id, productRequest);

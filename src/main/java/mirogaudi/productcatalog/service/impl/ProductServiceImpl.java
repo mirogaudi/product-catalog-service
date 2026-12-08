@@ -87,7 +87,6 @@ public class ProductServiceImpl implements ProductService {
             "Failed to convert original price '%s' from '%s' to '%s'",
             productRequest.originalPrice(), productRequest.originalCurrency(), currency));
 
-        // TODO use mapper
         product.setName(productRequest.name());
         product.setPrice(price);
         product.setCurrency(currency.getCurrencyCode());
