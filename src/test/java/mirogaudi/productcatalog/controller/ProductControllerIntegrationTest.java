@@ -1,7 +1,7 @@
 package mirogaudi.productcatalog.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import io.restassured.RestAssured;
-import io.restassured.response.Response;
 import mirogaudi.productcatalog.ProductCatalogServiceApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,14 +15,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.math.BigDecimal;
 import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
+import static io.restassured.common.config.NumberReturnType.BIG_DECIMAL;
+import static io.restassured.config.JsonConfig.jsonConfig;
 import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 /**
  * Rest Assured test based on initial test data, see src/main/resources/db/migration/V2__insert_data.sql
@@ -64,21 +69,22 @@ class ProductControllerIntegrationTest {
     @Test
     void getProduct() {
         given()
+            .config(RestAssured.config().jsonConfig(jsonConfig().numberReturnType(BIG_DECIMAL)))
             .when()
             .get(API_PRODUCTS + "/1")
             .then()
             .statusCode(200)
-            .body("id", equalTo(1))
-            .body("name", equalTo("MacBook"))
-            .body("originalPrice.toString()", equalTo("1999.99"))
-            .body("originalCurrency", equalTo("USD"))
-            .body("price.toString()", equalTo("1786.89"))
-            .body("currency", equalTo("EUR"))
-            .body("categories*.id", hasItems(2, 4))
-            .body("categories.find { it.id == 2 }.name", equalTo("Portable computers"))
-            .body("categories.find { it.id == 2 }.parentId", equalTo(1))
-            .body("categories.find { it.id == 4 }.name", equalTo("Apple"))
-            .body("categories.find { it.id == 4 }.parentId", equalTo(null));
+            .body("id", is(1))
+            .body("name", is("MacBook"))
+            .body("originalPrice", is(new BigDecimal("1999.99")))
+            .body("originalCurrency", is("USD"))
+            .body("price", is(new BigDecimal("1786.89")))
+            .body("currency", is("EUR"))
+            .body("categories[*].id", hasItems(2, 4))
+            .body("categories[?(@.id == 2)].name", hasItem("Portable computers"))
+            .body("categories[?(@.id == 2)].parentId", hasItem(1))
+            .body("categories[?(@.id == 4)].name", hasItem("Apple"))
+            .body("categories[?(@.id == 4)].parentId", hasItem(nullValue()));
     }
 
     @Test
@@ -95,6 +101,7 @@ class ProductControllerIntegrationTest {
     @Test
     void createProduct() {
         given()
+            .config(RestAssured.config().jsonConfig(jsonConfig().numberReturnType(BIG_DECIMAL)))
             .contentType("application/json")
             .body("""
                 {
@@ -108,16 +115,16 @@ class ProductControllerIntegrationTest {
             .post(API_PRODUCTS)
             .then()
             .statusCode(201)
-            .body("name", equalTo("Test Laptop"))
-            .body("originalPrice.toString()", equalTo("1299.99"))
-            .body("originalCurrency", equalTo("USD"))
-            .body("price.toString()", notNullValue())
-            .body("currency", equalTo("EUR"))
-            .body("categories*.id", hasItems(1, 4))
-            .body("categories.find { it.id == 1 }.name", equalTo("Computers"))
-            .body("categories.find { it.id == 1 }.parentId", equalTo(null))
-            .body("categories.find { it.id == 4 }.name", equalTo("Apple"))
-            .body("categories.find { it.id == 4 }.parentId", equalTo(null));
+            .body("name", is("Test Laptop"))
+            .body("originalPrice", is(new BigDecimal("1299.99")))
+            .body("originalCurrency", is("USD"))
+            .body("price", is(notNullValue()))
+            .body("currency", is("EUR"))
+            .body("categories[*].id", hasItems(1, 4))
+            .body("categories[?(@.id == 1)].name", hasItem("Computers"))
+            .body("categories[?(@.id == 1)].parentId", hasItem(nullValue()))
+            .body("categories[?(@.id == 4)].name", hasItem("Apple"))
+            .body("categories[?(@.id == 4)].parentId", hasItem(nullValue()));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -153,6 +160,7 @@ class ProductControllerIntegrationTest {
     @Test
     void updateProduct() {
         given()
+            .config(RestAssured.config().jsonConfig(jsonConfig().numberReturnType(BIG_DECIMAL)))
             .contentType("application/json")
             .body("""
                 {
@@ -166,17 +174,17 @@ class ProductControllerIntegrationTest {
             .put(API_PRODUCTS + "/3")
             .then()
             .statusCode(200)
-            .body("id", equalTo(3))
-            .body("name", equalTo("ThinkPad1"))
-            .body("originalPrice.toString()", equalTo("1499.99"))
-            .body("originalCurrency", equalTo("EUR"))
-            .body("price.toString()", equalTo("1499.99"))
-            .body("currency", equalTo("EUR"))
-            .body("categories*.id", hasItems(1, 5))
-            .body("categories.find { it.id == 1 }.name", equalTo("Computers"))
-            .body("categories.find { it.id == 1 }.parentId", equalTo(null))
-            .body("categories.find { it.id == 5 }.name", equalTo("Lenovo"))
-            .body("categories.find { it.id == 5 }.parentId", equalTo(null));
+            .body("id", is(3))
+            .body("name", is("ThinkPad1"))
+            .body("originalPrice", is(new BigDecimal("1499.99")))
+            .body("originalCurrency", is("EUR"))
+            .body("price", is(new BigDecimal("1499.99")))
+            .body("currency", is("EUR"))
+            .body("categories[*].id", hasItems(1, 5))
+            .body("categories[?(@.id == 1)].name", hasItem("Computers"))
+            .body("categories[?(@.id == 1)].parentId", hasItem(nullValue()))
+            .body("categories[?(@.id == 5)].name", hasItem("Lenovo"))
+            .body("categories[?(@.id == 5)].parentId", hasItem(nullValue()));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -213,7 +221,7 @@ class ProductControllerIntegrationTest {
 
     @Test
     void deleteProduct() {
-        Response response = given()
+        String responseBody = given()
             .contentType("application/json")
             .body("""
                 {
@@ -224,15 +232,25 @@ class ProductControllerIntegrationTest {
                 }
                 """)
             .when()
-            .post(API_PRODUCTS);
+            .post(API_PRODUCTS)
+            .then()
+            .statusCode(201)
+            .extract()
+            .asString();
 
-        var tmpProductId = response.jsonPath().getLong("id");
+        var tmpProductId = JsonPath.parse(responseBody).read("$.id", Long.class);
 
         given()
             .when()
             .delete(API_PRODUCTS + "/" + tmpProductId)
             .then()
             .statusCode(200);
+
+        given()
+            .when()
+            .get(API_PRODUCTS + "/" + tmpProductId)
+            .then()
+            .statusCode(404);
     }
 
     @Test

@@ -1,7 +1,7 @@
 package mirogaudi.productcatalog.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import io.restassured.RestAssured;
-import io.restassured.response.Response;
 import mirogaudi.productcatalog.ProductCatalogServiceApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,9 +13,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 
 /**
  * Rest Assured test based on initial test data, see src/main/resources/db/migration/V2__insert_data.sql
@@ -61,9 +62,9 @@ class CategoryControllerIntegrationTest {
             .get(API_CATEGORIES + "/2")
             .then()
             .statusCode(200)
-            .body("id", equalTo(2))
-            .body("name", equalTo("Portable computers"))
-            .body("parentId", equalTo(1));
+            .body("id", is(2))
+            .body("name", is("Portable computers"))
+            .body("parentId", is(1));
     }
 
     @Test
@@ -91,8 +92,8 @@ class CategoryControllerIntegrationTest {
             .post(API_CATEGORIES)
             .then()
             .statusCode(201)
-            .body("name", equalTo("Laptops"))
-            .body("parentId", equalTo(1));
+            .body("name", is("Laptops"))
+            .body("parentId", is(1));
     }
 
     @Test
@@ -139,9 +140,9 @@ class CategoryControllerIntegrationTest {
             .put(API_CATEGORIES + "/3")
             .then()
             .statusCode(200)
-            .body("id", equalTo(3))
-            .body("parentId", equalTo(1))
-            .body("name", equalTo("Tablets1"));
+            .body("id", is(3))
+            .body("parentId", is(1))
+            .body("name", is("Tablets1"));
     }
 
     @Test
@@ -158,9 +159,9 @@ class CategoryControllerIntegrationTest {
             .put(API_CATEGORIES + "/3")
             .then()
             .statusCode(200)
-            .body("id", equalTo(3))
-            .body("parentId", equalTo(null))
-            .body("name", equalTo("Tablets2"));
+            .body("id", is(3))
+            .body("parentId", is(nullValue()))
+            .body("name", is("Tablets2"));
     }
 
     @Test
@@ -197,7 +198,7 @@ class CategoryControllerIntegrationTest {
 
     @Test
     void deleteCategory() {
-        Response response = given()
+        String responseBody = given()
             .contentType("application/json")
             .body("""
                 {
@@ -205,15 +206,25 @@ class CategoryControllerIntegrationTest {
                 }
                 """)
             .when()
-            .post(API_CATEGORIES);
+            .post(API_CATEGORIES)
+            .then()
+            .statusCode(201)
+            .extract()
+            .asString();
 
-        var tmpCategoryId = response.jsonPath().getLong("id");
+        Long tmpCategoryId = JsonPath.parse(responseBody).read("$.id", Long.class);
 
         given()
             .when()
             .delete(API_CATEGORIES + "/" + tmpCategoryId)
             .then()
             .statusCode(200);
+
+        given()
+            .when()
+            .get(API_CATEGORIES + "/" + tmpCategoryId)
+            .then()
+            .statusCode(404);
     }
 
     @Test
