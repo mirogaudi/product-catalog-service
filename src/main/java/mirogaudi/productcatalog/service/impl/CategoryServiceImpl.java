@@ -84,6 +84,7 @@ public class CategoryServiceImpl implements CategoryService {
             parent = findParent(parentId);
         }
 
+        // set entity
         category.setName(categoryRequest.name());
         category.setParent(parent);
 

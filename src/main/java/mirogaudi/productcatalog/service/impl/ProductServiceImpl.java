@@ -17,6 +17,7 @@ import org.springframework.util.Assert;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
@@ -68,31 +69,45 @@ public class ProductServiceImpl implements ProductService {
             "Product with id '%d' not found"
                 .formatted(id));
 
-        return productMapper.mapToProductResponse(save(
-            productOptional.get(), productRequest
-        ));
+        return productMapper.mapToProductResponse(
+            save(productOptional.get(), productRequest)
+        );
     }
 
     private Product save(Product product,
                          ProductRequest productRequest) {
-        List<Category> categories = findCategories(productRequest.categoryIds());
+        // validate original currency
+        Currency originalCurrency = Currency.getInstance(productRequest.originalCurrency());
+        int originalCurrencyFractionDigits = originalCurrency.getDefaultFractionDigits();
+        Assert.isTrue(List.of(0, 2).contains(originalCurrencyFractionDigits),
+            "Original currency must have 0 or 2 fraction digits");
 
+        // validate and normalize original price
+        BigDecimal originalPrice = productRequest.originalPrice();
+        Assert.isTrue(originalPrice.stripTrailingZeros().scale() <= originalCurrencyFractionDigits,
+            "Original price must have at most %d fraction digits for original currency '%s'"
+                .formatted(originalCurrencyFractionDigits, originalCurrency));
+        originalPrice = originalPrice.setScale(originalCurrencyFractionDigits, RoundingMode.UNNECESSARY);
+
+        // validate currency
         Currency currency = baseCurrency.get();
-        BigDecimal price = currencyExchangeService.convert(
-            productRequest.originalPrice(),
-            Currency.getInstance(productRequest.originalCurrency()),
-            currency
-        );
+        Assert.state(List.of(0, 2).contains(currency.getDefaultFractionDigits()),
+            "Base currency must have 0 or 2 fraction digits");
 
+        // convert price
+        BigDecimal price = currencyExchangeService.convert(originalPrice, originalCurrency, currency);
         Assert.state(price != null,
             "Failed to convert original price '%s' from '%s' to '%s'"
-                .formatted(productRequest.originalPrice(), productRequest.originalCurrency(), currency));
+                .formatted(originalPrice, originalCurrency, currency));
 
+        List<Category> categories = findCategories(productRequest.categoryIds());
+
+        // set entity
         product.setName(productRequest.name());
         product.setPrice(price);
         product.setCurrency(currency.getCurrencyCode());
-        product.setOriginalPrice(productRequest.originalPrice());
-        product.setOriginalCurrency(productRequest.originalCurrency());
+        product.setOriginalPrice(originalPrice);
+        product.setOriginalCurrency(originalCurrency.getCurrencyCode());
         product.setCategories(categories);
 
         return productRepository.save(product);

@@ -172,7 +172,7 @@ class FrankfurterRatesServiceConnectorCacheIntegrationTest {
                     "rate": %s
                   }
                 ]
-                """.formatted(fromCurrency.getCurrencyCode(), toCurrency.getCurrencyCode(), rate.toPlainString())
+                """.formatted(fromCurrency, toCurrency, rate.toPlainString())
             )));
     }
 
