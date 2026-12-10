@@ -3,6 +3,7 @@ package mirogaudi.productcatalog.service.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.mapper.CategoryMapper;
 import mirogaudi.productcatalog.repository.CategoryRepository;
@@ -11,14 +12,16 @@ import mirogaudi.productcatalog.service.CategoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 @Service
-@RequiredArgsConstructor
+@Validated
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
@@ -47,58 +50,72 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
-    public CategoryResponse create(@NonNull String name,
-                                   Long parentId) {
-        Category category = new Category();
-
-        return categoryMapper.mapToCategoryResponse(save(category, name, parentId));
+    public CategoryResponse create(@NonNull CategoryRequest categoryRequest) {
+        return categoryMapper.mapToCategoryResponse(
+            save(new Category(), categoryRequest)
+        );
     }
 
     @Override
     @Transactional
     public CategoryResponse update(@NonNull Long id,
-                                   @NonNull String name,
-                                   Long parentId) {
-        Category category = categoryRepository.findById(id).orElse(null);
+                                   @NonNull CategoryRequest categoryRequest) {
+        Optional<Category> categoryOptional = categoryRepository.findById(id);
 
-        Assert.state(category != null, String.format(
-            "Category with id '%d' not found", id));
+        Assert.state(categoryOptional.isPresent(),
+            "Category with id '%d' not found"
+                .formatted(id));
 
-        return categoryMapper.mapToCategoryResponse(save(category, name, parentId));
+        return categoryMapper.mapToCategoryResponse(
+            save(categoryOptional.get(), categoryRequest)
+        );
     }
 
     private Category save(Category category,
-                          String name,
-                          Long parentId) {
-        category.setName(name);
-
+                          CategoryRequest categoryRequest) {
+        Long parentId = categoryRequest.parentId();
         Category parent = null;
+
         if (parentId != null) {
-            Assert.isTrue(!parentId.equals(category.getId()), String.format(
-                "Parent category id '%d' is invalid: category can not be a parent of itself", parentId));
+            Assert.isTrue(!parentId.equals(category.getId()),
+                "Parent category id '%d' is invalid: category can not be a parent of itself"
+                    .formatted(parentId));
 
-            parent = categoryRepository.findById(parentId).orElse(null);
-
-            Assert.state(parent != null, String.format(
-                "Parent category with id '%d' not found", parentId));
+            parent = findParent(parentId);
         }
+
+        // set entity
+        category.setName(categoryRequest.name());
         category.setParent(parent);
 
         return categoryRepository.save(category);
+    }
+
+    private Category findParent(Long parentId) {
+        Optional<Category> parentOptional = categoryRepository.findById(parentId);
+
+        Assert.state(parentOptional.isPresent(),
+            "Parent category with id '%d' not found"
+                .formatted(parentId));
+
+        return parentOptional.get();
     }
 
     @Override
     @Transactional
     public void delete(@NonNull Long id) {
         // in real project consider to use getReferenceById(id)!
-        Assert.state(categoryRepository.existsById(id), String.format(
-            "Category with id '%d' does not exist", id));
+        Assert.state(categoryRepository.existsById(id),
+            "Category with id '%d' does not exist"
+                .formatted(id));
 
-        Assert.state(!categoryRepository.existsByParent_Id(id), String.format(
-            "Category with id '%d' has child category(ies) and can not be deleted", id));
+        Assert.state(!categoryRepository.existsByParent_Id(id),
+            "Category with id '%d' has child category(ies) and can not be deleted"
+                .formatted(id));
 
-        Assert.state(!productRepository.existsByCategories_Id(id), String.format(
-            "Category with id '%d' has linked product(s) and can not be deleted", id));
+        Assert.state(!productRepository.existsByCategories_Id(id),
+            "Category with id '%d' has linked product(s) and can not be deleted"
+                .formatted(id));
 
         categoryRepository.deleteById(id);
     }

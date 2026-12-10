@@ -212,7 +212,7 @@ class FrankfurterRatesServiceConnectorResilienceIntegrationTest {
         int numberOfInvocations = 8;
         // multiply by attempts in case of retries -> see retryExceptions, maxAttempts
         if (List.of(429, 503).contains(httpStatus)) {
-            numberOfInvocations = numberOfInvocations * 2;
+            numberOfInvocations = numberOfInvocations * 3;
         }
         verify(ratesService, times(numberOfInvocations)).getRates(USD.getCurrencyCode(), EUR.getCurrencyCode());
     }

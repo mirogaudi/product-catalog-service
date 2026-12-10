@@ -1,6 +1,8 @@
 package mirogaudi.productcatalog.service;
 
+import jakarta.validation.Valid;
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 
 import java.util.List;
@@ -37,23 +39,20 @@ public interface CategoryService {
     /**
      * Creates a category.
      *
-     * @param name     category name
-     * @param parentId parent category id, can be null
+     * @param categoryRequest category request DTO
      * @return created category response DTO
      */
-    CategoryResponse create(String name,
-                            Long parentId);
+    CategoryResponse create(@Valid CategoryRequest categoryRequest);
 
     /**
      * Updates a category.
      *
-     * @param id       category id
-     * @param name     category name
-     * @param parentId parent category id, can be null
+     * @param id              category id
+     * @param categoryRequest category request DTO
      * @return updated category response DTO
      */
-    CategoryResponse update(Long id, String name,
-                            Long parentId);
+    CategoryResponse update(Long id,
+                            @Valid CategoryRequest categoryRequest);
 
     /**
      * Deletes a category.

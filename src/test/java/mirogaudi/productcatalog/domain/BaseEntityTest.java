@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class BaseEntityTest {
 
     @Test
-    void testHashCode() {
+    void hashCode_from_class() {
         BaseEntity entity = new BaseEntity();
         assertEquals(BaseEntity.class.hashCode(), entity.hashCode());
     }

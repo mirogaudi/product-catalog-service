@@ -1,6 +1,7 @@
 package mirogaudi.productcatalog.service.impl;
 
 import mirogaudi.productcatalog.domain.Category;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.mapper.CategoryMapper;
 import mirogaudi.productcatalog.repository.CategoryRepository;
@@ -20,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.category;
+import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryRequest;
 import static mirogaudi.productcatalog.testhelper.TestDataFactory.categoryResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -28,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -58,11 +61,11 @@ class CategoryServiceImplTest {
         when(categoryMapper.mapToCategoryResponse(category1)).thenReturn(categoryResponse1);
         when(categoryMapper.mapToCategoryResponse(category2)).thenReturn(categoryResponse2);
 
-        List<CategoryResponse> responses = sut.findAll();
+        List<CategoryResponse> categoryResponses = sut.findAll();
 
-        assertNotNull(responses);
-        assertEquals(2, responses.size());
-        assertEquals(List.of(categoryResponse1, categoryResponse2), responses);
+        assertNotNull(categoryResponses);
+        assertEquals(2, categoryResponses.size());
+        assertEquals(List.of(categoryResponse1, categoryResponse2), categoryResponses);
 
         verify(categoryRepository).findAll();
         verify(categoryMapper).mapToCategoryResponse(category1);
@@ -148,72 +151,71 @@ class CategoryServiceImplTest {
 
     @Test
     void create() {
-        Long parentId = 1L;
-        Category parentCategory = category(parentId);
-        when(categoryRepository.findById(parentId)).thenReturn(Optional.of(parentCategory));
+        CategoryRequest categoryRequest = categoryRequest("name", 1L);
 
-        Category expectedCategory = category(2L, "name", parentCategory);
-        CategoryResponse expectedResponse = categoryResponse(expectedCategory);
+        Category parentCategory = category(categoryRequest.parentId());
+        when(categoryRepository.findById(parentCategory.getId())).thenReturn(Optional.of(parentCategory));
+
+        Category expectedCategory = category(2L, categoryRequest.name(), parentCategory);
         when(categoryRepository.save(any(Category.class))).thenReturn(expectedCategory);
-        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedResponse);
 
-        CategoryResponse createdCategory = sut.create("name", parentId);
-        assertEquals(expectedResponse, createdCategory);
+        CategoryResponse expectedCategoryResponse = categoryResponse(expectedCategory);
+        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedCategoryResponse);
 
+        CategoryResponse createdCategoryResponse = sut.create(categoryRequest);
+        assertEquals(expectedCategoryResponse, createdCategoryResponse);
+
+        verify(categoryRepository).findById(categoryRequest.parentId());
         verify(categoryRepository).save(any(Category.class));
         verify(categoryMapper).mapToCategoryResponse(expectedCategory);
     }
 
     @Test
     void create_null_parentId() {
-        Category expectedCategory = category(1L, "name", null);
-        CategoryResponse expectedResponse = categoryResponse(expectedCategory);
+        CategoryRequest categoryRequest = categoryRequest("name", null);
+
+        Category expectedCategory = category(1L, categoryRequest.name(), null);
         when(categoryRepository.save(any(Category.class))).thenReturn(expectedCategory);
-        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedResponse);
 
-        CategoryResponse createdCategory = sut.create("name", null);
-        assertEquals(expectedResponse, createdCategory);
+        CategoryResponse expectedCategoryResponse = categoryResponse(expectedCategory);
+        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedCategoryResponse);
 
+        CategoryResponse createdCategoryResponse = sut.create(categoryRequest);
+        assertEquals(expectedCategoryResponse, createdCategoryResponse);
+
+        verify(categoryRepository, never()).findById(categoryRequest.parentId());
         verify(categoryRepository).save(any(Category.class));
         verify(categoryMapper).mapToCategoryResponse(expectedCategory);
     }
 
     @ParameterizedTest
     @NullSource
-    void create_null_name(String name) {
+    void create_null_categoryRequest(CategoryRequest categoryRequest) {
         assertThrows(IllegalArgumentException.class,
-            () -> sut.create(name, 1L));
-    }
-
-    @Test
-    void create_invalid_parentId() {
-        Long parentId = 1L;
-        when(categoryRepository.findById(parentId)).thenReturn(Optional.empty());
-
-        assertThrows(IllegalStateException.class,
-            () -> sut.create("name", parentId));
-
-        verify(categoryRepository, never()).save(any(Category.class));
+            () -> sut.create(categoryRequest));
     }
 
     @Test
     void update() {
         Long id = 2L;
+        CategoryRequest categoryRequest = categoryRequest("name", 1L);
+
         Category category = category(id);
         when(categoryRepository.findById(id)).thenReturn(Optional.of(category));
 
-        Long parentId = 1L;
-        Category parentCategory = category(parentId);
-        when(categoryRepository.findById(parentId)).thenReturn(Optional.of(parentCategory));
+        Category parentCategory = category(categoryRequest.parentId());
+        when(categoryRepository.findById(categoryRequest.parentId())).thenReturn(Optional.of(parentCategory));
 
-        Category expectedCategory = category(id, "name", parentCategory);
-        CategoryResponse expectedResponse = categoryResponse(expectedCategory);
+        Category expectedCategory = category(id, categoryRequest.name(), parentCategory);
         when(categoryRepository.save(any(Category.class))).thenReturn(expectedCategory);
-        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedResponse);
 
-        CategoryResponse updatedCategory = sut.update(id, "name", parentId);
-        assertEquals(expectedResponse, updatedCategory);
+        CategoryResponse expectedCategoryResponse = categoryResponse(expectedCategory);
+        when(categoryMapper.mapToCategoryResponse(expectedCategory)).thenReturn(expectedCategoryResponse);
 
+        CategoryResponse updatedCategoryResponse = sut.update(id, categoryRequest);
+        assertEquals(expectedCategoryResponse, updatedCategoryResponse);
+
+        verify(categoryRepository, times(2)).findById(any(Long.class));
         verify(categoryRepository).save(any(Category.class));
         verify(categoryMapper).mapToCategoryResponse(expectedCategory);
     }
@@ -221,24 +223,28 @@ class CategoryServiceImplTest {
     @ParameterizedTest
     @NullSource
     void update_null_id(Long id) {
+        CategoryRequest categoryRequest = mock(CategoryRequest.class);
+
         assertThrows(IllegalArgumentException.class,
-            () -> sut.update(id, "name", 1L));
+            () -> sut.update(id, categoryRequest));
     }
 
     @ParameterizedTest
     @NullSource
-    void update_null_name(String name) {
+    void update_null_categoryRequest(CategoryRequest categoryRequest) {
         assertThrows(IllegalArgumentException.class,
-            () -> sut.update(1L, name, 1L));
+            () -> sut.update(1L, categoryRequest));
     }
 
     @Test
     void update_invalid_id() {
         Long id = 1L;
+        CategoryRequest categoryRequest = mock(CategoryRequest.class);
+
         when(categoryRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(IllegalStateException.class,
-            () -> sut.update(id, "name", 1L));
+            () -> sut.update(id, categoryRequest));
 
         verify(categoryRepository, never()).save(any(Category.class));
     }
@@ -246,13 +252,13 @@ class CategoryServiceImplTest {
     @Test
     void update_invalid_parentId() {
         Long id = 2L;
-        when(categoryRepository.findById(id)).thenReturn(Optional.of(category(id)));
+        CategoryRequest categoryRequest = categoryRequest("name", 1L);
 
-        Long parentId = 1L;
-        when(categoryRepository.findById(parentId)).thenReturn(Optional.empty());
+        when(categoryRepository.findById(id)).thenReturn(Optional.of(category(id)));
+        when(categoryRepository.findById(categoryRequest.parentId())).thenReturn(Optional.empty());
 
         assertThrows(IllegalStateException.class,
-            () -> sut.update(id, "name", parentId));
+            () -> sut.update(id, categoryRequest));
 
         verify(categoryRepository, never()).save(any(Category.class));
     }
@@ -260,12 +266,12 @@ class CategoryServiceImplTest {
     @Test
     void update_invalid_parentId_self_reference() {
         Long id = 1L;
-        Category category = mock(Category.class);
-        when(category.getId()).thenReturn(id);
-        when(categoryRepository.findById(id)).thenReturn(Optional.of(category));
+        CategoryRequest categoryRequest = categoryRequest("name", id);
+
+        when(categoryRepository.findById(id)).thenReturn(Optional.of(category(id)));
 
         assertThrows(IllegalArgumentException.class,
-            () -> sut.update(id, "name", id));
+            () -> sut.update(id, categoryRequest));
 
         verify(categoryRepository, never()).save(any(Category.class));
     }

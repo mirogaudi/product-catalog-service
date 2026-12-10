@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CategoryTest {
 
     @Test
-    void testHashCode() {
+    void hashCode_from_class() {
         assertEquals(Category.class.hashCode(), new Category().hashCode());
     }
 }

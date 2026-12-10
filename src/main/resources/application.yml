@@ -88,8 +88,13 @@ resilience4j.retry:
   retryAspectOrder: 2
   instances:
     retry-frankfurter:
-      maxAttempts: 2
-      waitDuration: 100ms
+      maxAttempts: 3
+      waitDuration: 500ms
+      enableExponentialBackoff: true
+      exponentialBackoffMultiplier: 2
+      exponentialMaxWaitDuration: 2s
+      enableRandomizedWait: true
+      randomizedWaitFactor: 0.5
       retryExceptions:
         # 429
         - org.springframework.web.client.HttpClientErrorException$TooManyRequests

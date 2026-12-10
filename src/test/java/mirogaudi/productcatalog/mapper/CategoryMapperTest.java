@@ -22,7 +22,7 @@ class CategoryMapperTest {
     }
 
     @Test
-    void mapToCategoryResponse_withoutParent() {
+    void mapToCategoryResponse_without_parent() {
         Category category = Category.builder()
             .id(1L)
             .name("Computers")
@@ -36,7 +36,7 @@ class CategoryMapperTest {
     }
 
     @Test
-    void mapToCategoryResponse_withParent() {
+    void mapToCategoryResponse_with_Parent() {
         Category parent = Category.builder()
             .id(1L)
             .name("Computers")

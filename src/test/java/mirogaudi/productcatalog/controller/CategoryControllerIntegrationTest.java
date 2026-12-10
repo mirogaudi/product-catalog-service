@@ -1,7 +1,7 @@
 package mirogaudi.productcatalog.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import io.restassured.RestAssured;
-import io.restassured.response.Response;
 import mirogaudi.productcatalog.ProductCatalogServiceApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,9 +13,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 
 /**
  * Rest Assured test based on initial test data, see src/main/resources/db/migration/V2__insert_data.sql
@@ -29,7 +30,7 @@ class CategoryControllerIntegrationTest {
 
     private static final String API_CATEGORIES = "/api/v1/categories";
 
-    private static final String DB_NAME = "pcs-test-categories-" + System.currentTimeMillis();
+    private static final String DB_NAME = "pcs-test-category-controller-" + System.currentTimeMillis();
 
     @DynamicPropertySource
     static void configureDataSource(DynamicPropertyRegistry registry) {
@@ -55,15 +56,15 @@ class CategoryControllerIntegrationTest {
     }
 
     @Test
-    void getCategory_ok() {
+    void getCategory() {
         given()
             .when()
             .get(API_CATEGORIES + "/2")
             .then()
             .statusCode(200)
-            .body("id", equalTo(2))
-            .body("name", equalTo("Portable computers"))
-            .body("parentId", equalTo(1));
+            .body("id", is(2))
+            .body("name", is("Portable computers"))
+            .body("parentId", is(1));
     }
 
     @Test
@@ -80,33 +81,46 @@ class CategoryControllerIntegrationTest {
     @Test
     void createCategory() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Laptops",
+                  "parentId": 1
+                }
+                """)
             .when()
-            .formParam("name", "Laptops")
-            .formParam("parentId", 1)
             .post(API_CATEGORIES)
             .then()
             .statusCode(201)
-            .body("name", equalTo("Laptops"))
-            .body("parentId", equalTo(1));
+            .body("name", is("Laptops"))
+            .body("parentId", is(1));
     }
 
     @Test
-    void createCategory_nameTooShort() {
-        String tooShortName = "ab";
-
+    void createCategory_name_too_short() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "ab"
+                }
+                """)
             .when()
-            .formParam("name", tooShortName)
             .post(API_CATEGORIES)
             .then()
             .statusCode(400);
     }
 
     @Test
-    void createCategory_nonunique() {
+    void createCategory_nonunique_name() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Computers"
+                }
+                """)
             .when()
-            .formParam("name", "Computers")
             .post(API_CATEGORIES)
             .then()
             .statusCode(409);
@@ -115,37 +129,51 @@ class CategoryControllerIntegrationTest {
     @Test
     void updateCategory() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Tablets1",
+                  "parentId": 1
+                }
+                """)
             .when()
-            .formParam("name", "Tablets1")
-            .formParam("parentId", 1)
             .put(API_CATEGORIES + "/3")
             .then()
             .statusCode(200)
-            .body("id", equalTo(3))
-            .body("parentId", equalTo(1))
-            .body("name", equalTo("Tablets1"));
+            .body("id", is(3))
+            .body("parentId", is(1))
+            .body("name", is("Tablets1"));
     }
 
     @Test
     void updateCategory_remove_Parent() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Tablets2",
+                  "parentId": null
+                }
+                """)
             .when()
-            .formParam("name", "Tablets2")
             .put(API_CATEGORIES + "/3")
             .then()
             .statusCode(200)
-            .body("id", equalTo(3))
-            .body("parentId", equalTo(null))
-            .body("name", equalTo("Tablets2"));
+            .body("id", is(3))
+            .body("parentId", is(nullValue()))
+            .body("name", is("Tablets2"));
     }
 
     @Test
-    void updateCategory_nameTooShort() {
-        String tooShortName = "ab";
-
+    void updateCategory_name_too_short() {
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "ab"
+                }
+                """)
             .when()
-            .formParam("name", tooShortName)
             .put(API_CATEGORIES + "/1")
             .then()
             .statusCode(400);
@@ -156,8 +184,13 @@ class CategoryControllerIntegrationTest {
         var nonExistingCategoryId = -123L;
 
         given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Nonexistent"
+                }
+                """)
             .when()
-            .formParam("name", "Nonexistent")
             .put(API_CATEGORIES + "/" + nonExistingCategoryId)
             .then()
             .statusCode(500);
@@ -165,18 +198,33 @@ class CategoryControllerIntegrationTest {
 
     @Test
     void deleteCategory() {
-        Response response = given()
+        String responseBody = given()
+            .contentType("application/json")
+            .body("""
+                {
+                  "name": "Tmp Category"
+                }
+                """)
             .when()
-            .formParam("name", "Tmp Category")
-            .post(API_CATEGORIES);
+            .post(API_CATEGORIES)
+            .then()
+            .statusCode(201)
+            .extract()
+            .asString();
 
-        var tmpCategoryId = response.jsonPath().getLong("id");
+        Long tmpCategoryId = JsonPath.parse(responseBody).read("$.id", Long.class);
 
         given()
             .when()
             .delete(API_CATEGORIES + "/" + tmpCategoryId)
             .then()
             .statusCode(200);
+
+        given()
+            .when()
+            .get(API_CATEGORIES + "/" + tmpCategoryId)
+            .then()
+            .statusCode(404);
     }
 
     @Test

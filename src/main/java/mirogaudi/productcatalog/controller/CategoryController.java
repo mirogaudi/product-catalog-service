@@ -1,9 +1,12 @@
 package mirogaudi.productcatalog.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import mirogaudi.productcatalog.dto.CategoryRequest;
 import mirogaudi.productcatalog.dto.CategoryResponse;
 import mirogaudi.productcatalog.service.CategoryService;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +16,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -50,37 +53,44 @@ public class CategoryController {
 
     @PostMapping
     public ResponseEntity<CategoryResponse> createCategory(
-        @Parameter(description = "Category name")
-        @RequestParam @Size(min = 3, max = 128) String name,
-
-        @Parameter(description = "Parent category ID")
-        @RequestParam(required = false) Long parentId
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Category details to create",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = CategoryRequest.class)
+            )
+        )
+        @Valid @RequestBody CategoryRequest categoryRequest
     ) {
-        CategoryResponse createdCategory = categoryService.create(name, parentId);
+        CategoryResponse categoryResponse = categoryService.create(categoryRequest);
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(createdCategory.id())
+            .buildAndExpand(categoryResponse.id())
             .toUri();
 
-        return ResponseEntity.created(location).body(createdCategory);
+        return ResponseEntity.created(location).body(categoryResponse);
     }
 
     @PutMapping(value = "/{id}")
     public ResponseEntity<CategoryResponse> updateCategory(
         @Parameter(description = "Category ID")
         @PathVariable Long id,
-
-        @Parameter(description = "Category name")
-        @RequestParam @Size(min = 3, max = 128) String name,
-
-        @Parameter(description = "Parent category ID")
-        @RequestParam(required = false) Long parentId
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Category details to update",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = CategoryRequest.class)
+            )
+        )
+        @Valid @RequestBody CategoryRequest categoryRequest
     ) {
-        CategoryResponse updatedCategory = categoryService.update(id, name, parentId);
+        CategoryResponse categoryResponse = categoryService.update(id, categoryRequest);
 
-        return ResponseEntity.ok(updatedCategory);
+        return ResponseEntity.ok(categoryResponse);
     }
 
     @DeleteMapping(value = "/{id}")

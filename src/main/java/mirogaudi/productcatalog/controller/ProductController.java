@@ -1,12 +1,12 @@
 package mirogaudi.productcatalog.controller;
 
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import mirogaudi.productcatalog.dto.ProductRequest;
 import mirogaudi.productcatalog.dto.ProductResponse;
 import mirogaudi.productcatalog.service.ProductService;
 import org.springframework.http.ResponseEntity;
@@ -16,16 +16,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.math.BigDecimal;
 import java.net.URI;
-import java.util.Currency;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Rest controller for CRUD operations with a product.
@@ -55,59 +52,44 @@ public class ProductController {
 
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(
-        @Parameter(description = "Product name")
-        @RequestParam @Size(min = 3, max = 256) String name,
-
-        @Parameter(description = "Product original price")
-        @RequestParam BigDecimal originalPrice,
-
-        @Parameter(description = "Product original currency ISO code",
-            schema = @Schema(allowableValues = {"EUR", "USD", "CNY", "KRW", "JPY"}))
-        @RequestParam String originalCurrency,
-
-        @Parameter(description = "Product category ID")
-        @RequestParam @NotEmpty Long... categoryId
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Product details to create",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ProductRequest.class)
+            )
+        )
+        @Valid @RequestBody ProductRequest productRequest
     ) {
-        ProductResponse createdProduct = productService.create(
-            name,
-            originalPrice, Currency.getInstance(originalCurrency),
-            Set.of(categoryId)
-        );
+        ProductResponse productResponse = productService.create(productRequest);
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(createdProduct.id())
+            .buildAndExpand(productResponse.id())
             .toUri();
 
-        return ResponseEntity.created(location).body(createdProduct);
+        return ResponseEntity.created(location).body(productResponse);
     }
 
     @PutMapping(value = "/{id}")
     public ResponseEntity<ProductResponse> updateProduct(
         @Parameter(description = "Product ID")
         @PathVariable Long id,
-
-        @Parameter(description = "Product name")
-        @RequestParam @Size(min = 3, max = 256) String name,
-
-        @Parameter(description = "Product original price")
-        @RequestParam @Positive BigDecimal originalPrice,
-
-        @Parameter(description = "Product original currency ISO code",
-            schema = @Schema(allowableValues = {"EUR", "USD", "CNY", "KRW", "JPY"}))
-        @RequestParam String originalCurrency,
-
-        @Parameter(description = "Product category ID")
-        @RequestParam @NotEmpty Long... categoryId
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Product details to update",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ProductRequest.class)
+            )
+        )
+        @Valid @RequestBody ProductRequest productRequest
     ) {
-        ProductResponse updatedProduct = productService.update(
-            id, name,
-            originalPrice, Currency.getInstance(originalCurrency),
-            Set.of(categoryId)
-        );
+        ProductResponse productResponse = productService.update(id, productRequest);
 
-        return ResponseEntity.ok(updatedProduct);
+        return ResponseEntity.ok(productResponse);
     }
 
     @DeleteMapping(value = "/{id}")
