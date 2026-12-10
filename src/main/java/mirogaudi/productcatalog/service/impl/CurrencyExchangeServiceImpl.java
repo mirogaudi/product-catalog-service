@@ -26,7 +26,7 @@ public class CurrencyExchangeServiceImpl implements CurrencyExchangeService {
                               @NonNull Currency toCurrency) {
         LOG.debug("Converting amount {} from {} to {}...", amount, fromCurrency, toCurrency);
 
-        Assert.isTrue(amount.signum() >= 0, "Amount must be positive or zero");
+        Assert.isTrue(amount.signum() > -1, "Amount must be positive or zero");
 
         int toCurrencyDefaultFractionDigits = toCurrency.getDefaultFractionDigits();
         Assert.isTrue(List.of(0, 2).contains(toCurrencyDefaultFractionDigits),
